@@ -1,6 +1,6 @@
 # Architettura
 
-Panoramica tecnica di GST Tennis Academy: stack, struttura del progetto, middleware, autenticazione e autorizzazione, accesso ai dati e configurazioni notevoli.
+Panoramica tecnica di GST Tennis Academy: stack, struttura del progetto, proxy, autenticazione e autorizzazione, accesso ai dati e configurazioni notevoli.
 
 ## Stack
 
@@ -56,7 +56,7 @@ Non integrati: **Stripe** e **Sentry**. I pagamenti sono solo registrati nella t
 │   │   └── activity/ ai-news/ avvisi/ config/ constants/ courts/ feedback/ images/ landing/
 │   │       live-tennis/ news/ seo/ utils/ roles.ts toast.ts utils.ts
 │   ├── __tests__/                # test Jest
-│   └── middleware.ts             # CSRF + rate limiting + refresh sessione
+│   └── proxy.ts                  # CSRF + rate limiting + refresh sessione
 ├── supabase/
 │   ├── migrations/               # migrazioni SQL numerate + archive/
 │   ├── functions/genera-news/    # Edge Function per la generazione notizie AI
@@ -69,15 +69,15 @@ Non integrati: **Stripe** e **Sentry**. I pagamenti sono solo registrati nella t
 └── .env.example                  # variabili d'ambiente lette dal codice
 ```
 
-## Middleware (`src/middleware.ts`)
+## Proxy (`src/proxy.ts`)
 
-Gira su tutte le richieste tranne gli asset statici (il matcher esclude `_next/static`, `_next/image`, la favicon e le immagini). In ordine:
+È il vecchio middleware: Next.js 16 ha rinominato la convenzione (`middleware.ts` → `proxy.ts`, funzione esportata `proxy`), che gira nel runtime Node.js. Gira su tutte le richieste tranne gli asset statici (il matcher esclude `_next/static`, `_next/image`, la favicon e le immagini). In ordine:
 
 1. **Protezione CSRF** — per `POST/PUT/PATCH/DELETE` verso `/api/*` (esclusi `/api/webhooks/*`): se l'header `Origin` è presente e non coincide con l'host corrente (http/https) o con `NEXT_PUBLIC_SITE_URL`, risposta **403** e evento `csrf.origin_rifiutata` in `security_events`. Le richieste senza `Origin` (server-to-server) passano.
 2. **Rate limiting** — su tutte le `/api/*`, con la regola del path in `src/lib/security/rateLimitRules.ts` e il contatore per IP + bucket. Oltre il limite: **429** con `Retry-After`. Dettagli in [API.md](API.md#note-trasversali).
 3. **Refresh della sessione** — solo per le pagine (le API escono prima: si autenticano col Bearer token). `supabase.auth.getClaims()` verifica il JWT in locale e va in rete solo per rinnovare un token scaduto, riscrivendo i cookie.
 
-Il middleware **non controlla i ruoli**: la protezione delle pagine è client-side, quella dei dati è nelle API e nella RLS.
+Il proxy **non controlla i ruoli**: la protezione delle pagine è client-side, quella dei dati è nelle API e nella RLS.
 
 ## Autenticazione e autorizzazione
 
@@ -156,5 +156,4 @@ Le tabelle devono essere nella publication `supabase_realtime` (vedi [DATABASE.m
 
 - ESLint 9 (`eslint-config-next`) + Prettier; hook pre-commit Husky + lint-staged (Prettier sui file staged), attivo dopo `npm install`.
 - Debito ESLint noto: circa 230 errori e 90 warning, quasi tutti `no-explicit-any` e regole del React Compiler (`react-hooks/immutability`, `set-state-in-effect`, `exhaustive-deps`) sparse nelle pagine più grandi, più alcuni `<img>` e `window.location`. Non bloccano il build; vanno ridotti file per file quando si toccano.
-- Next.js 16 segnala in build che la convenzione `middleware.ts` è deprecata a favore di `proxy.ts`: la migrazione (rinomina del file e della funzione esportata) va fatta con attenzione, perché il middleware contiene CSRF e rate limiting.
 - Logger (`src/lib/logger/secure-logger.ts`): JSON strutturato in produzione, redazione automatica di campi come password, token, cookie; livello minimo da `LOG_LEVEL`.

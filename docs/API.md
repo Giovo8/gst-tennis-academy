@@ -2,7 +2,7 @@
 
 Inventario delle API route in `src/app/api/`, raggruppate per dominio, con metodi HTTP, autenticazione richiesta e descrizione.
 
-Tutte le richieste verso `/api/*` passano prima dal **middleware** (`src/middleware.ts`): protezione CSRF sulle richieste mutanti (header `Origin` fuori whitelist → 403) e rate limiting per path (vedi [Note trasversali](#note-trasversali)).
+Tutte le richieste verso `/api/*` passano prima dal **proxy** (`src/proxy.ts`): protezione CSRF sulle richieste mutanti (header `Origin` fuori whitelist → 403) e rate limiting per path (vedi [Note trasversali](#note-trasversali)).
 
 ## Legenda autenticazione
 
@@ -198,7 +198,7 @@ Creazione, modifica ed eliminazione delle video-lezioni avvengono direttamente s
 - **Autenticazione**: tutte le route richiedono un utente autenticato tranne quelle pubbliche per scelta: `/api/health`, `/api/weather`, `/api/live-tennis`, `GET /api/tournaments` e i sottopercorsi di sola lettura (`groups`, `group-matches`, `scheduled-matches`), `GET /api/tournament_participants`, `GET /api/invite-codes/validate` e `POST /api/auth/signup`.
 - **Service role**: quasi tutte le route usano `supabaseServer` (`src/lib/supabase/serverClient.ts`), che **bypassa la RLS**. Il controllo di ruolo e di ownership fatto nella route è quindi l'unica protezione: ogni nuova route deve farlo esplicitamente.
 - **Validazione**: i body di prenotazioni, registrazione, feedback, avvisi e chat passano dagli schemi Zod di `src/lib/validation/schemas.ts`, dopo `sanitizeObject()` (rimozione dei null byte). Il PUT di `/api/bookings` per admin/gestore e le route tornei/AI news validano i campi a mano.
-- **Rate limiting**: applicato **a tutte le route `/api/*`** dal middleware secondo le regole per path di `src/lib/security/rateLimitRules.ts` (auth e upload stretti, `/api/ai-news/genera` e `/esegui` 5/ora, default 300/min in lettura e 60/min in scrittura), con bucket separati per gruppo di endpoint. Esclusi i webhook. Signup, `POST /api/bookings`, weather e live-tennis hanno anche un limite interno più stretto: i due livelli si sommano. Oltre il limite: `429` con `Retry-After` e un evento in `security_events` (solo al primo superamento della finestra).
+- **Rate limiting**: applicato **a tutte le route `/api/*`** dal proxy secondo le regole per path di `src/lib/security/rateLimitRules.ts` (auth e upload stretti, `/api/ai-news/genera` e `/esegui` 5/ora, default 300/min in lettura e 60/min in scrittura), con bucket separati per gruppo di endpoint. Esclusi i webhook. Signup, `POST /api/bookings`, weather e live-tennis hanno anche un limite interno più stretto: i due livelli si sommano. Oltre il limite: `429` con `Retry-After` e un evento in `security_events` (solo al primo superamento della finestra).
 
   ⚠️ Il contatore è in memoria (`src/lib/security/rate-limiter.ts`): su Vercel ogni istanza ha il proprio, quindi il limite effettivo è per-istanza e si azzera ai cold start. Regge un client insistente, non un attacco distribuito: per quello serve un contatore condiviso (Postgres/Redis) o un WAF.
 

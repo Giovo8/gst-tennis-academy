@@ -7,6 +7,7 @@ Modifiche rilevanti a GST Tennis Academy, dalla più recente.
 ### Aggiornamenti e correzioni
 
 - **Next.js 16.5.1** (da 16.4.3): aggiornamento di sicurezza (avvisi GitHub su cache, ottimizzazione immagini e runtime Edge). Aggiornati anche, senza cambi di versione principale, `eslint-config-next`, `@supabase/supabase-js`, Tailwind CSS, `recharts`, `resend`, `sharp`, `tailwind-merge` e `@types/react`; corrette le vulnerabilità di `cross-spawn`, `ws` e `typescript-eslint` (strumenti di sviluppo e test).
+- **`src/middleware.ts` → `src/proxy.ts`** (funzione esportata `proxy`): nuova convenzione di Next.js 16, che toglie l'avviso di deprecazione in build. Stesso comportamento (CSRF, rate limiting, refresh della sessione); ora gira nel runtime Node.js invece che Edge.
 - **Date delle lezioni dei corsi**: per i corsi iniziati con l'ora solare, dopo il passaggio all'ora legale ogni lezione risultava al giorno prima (es. lunedì 30/03 come 29/03), quindi presenze e lezioni annullate non combaciavano. `computeLessonDates` (`src/lib/courses/schedule.ts`) ora conta i giorni in UTC; test dedicato in fuso italiano.
 - **Esportazione CSV**: il testo che inizia con `=`, `+`, `-` o `@` (es. una nota) resta testo e non viene eseguito come formula da Excel.
 - **Menu ridotto**: se il browser non permette di salvare la preferenza (alcune navigazioni private) la dashboard resta utilizzabile con il menu espanso.

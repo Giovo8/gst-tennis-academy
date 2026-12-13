@@ -36,7 +36,7 @@ Le variabili sono le stesse di `.env.example` (root del repo), che è la fonte d
 | ------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                      | —            | Impostata automaticamente da Vercel (`production`)                                                                     |
 | `NEXT_PUBLIC_APP_URL`           | Sì           | URL pubblico dell'app: link nelle email e redirect del reset password (`env.publicSiteUrl`)                            |
-| `NEXT_PUBLIC_SITE_URL`          | Sì           | Whitelist CSRF `Origin` nel middleware                                                                                 |
+| `NEXT_PUBLIC_SITE_URL`          | Sì           | Whitelist CSRF `Origin` nel proxy                                                                                      |
 | `NEXT_PUBLIC_SUPABASE_URL`      | Sì           | URL progetto Supabase (esposta al client)                                                                              |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sì           | Chiave anon (esposta al client)                                                                                        |
 | `SUPABASE_URL`                  | No           | URL progetto lato server (default: `NEXT_PUBLIC_SUPABASE_URL`)                                                         |
@@ -56,7 +56,7 @@ Configurarle in Vercel → Project → Settings → Environment Variables (ambie
 1. Importare il repository (framework rilevato: **Next.js**).
 2. Build command standard: `next build` (nessuna personalizzazione; `npm install` come install command di default).
 3. Configurare le variabili d'ambiente (sopra) **prima** del primo deploy: il client Supabase server-side fallisce all'avvio se mancano l'URL Supabase o `SUPABASE_SERVICE_ROLE_KEY`.
-4. Deploy. Le API route girano come serverless functions; il middleware (CSRF, rate limiting, refresh sessione) gira nel runtime predefinito di Next.js per il middleware.
+4. Deploy. Le API route girano come serverless functions; il proxy (`src/proxy.ts`: CSRF, rate limiting, refresh sessione) gira nel runtime Node.js.
 
 ### Dopo il deploy
 
@@ -68,7 +68,7 @@ Configurarle in Vercel → Project → Settings → Environment Variables (ambie
 
 ### Rate limiter in-memory su serverless
 
-`src/lib/security/rate-limiter.ts` tiene i contatori **in memoria di processo**, applicati dal middleware a tutte le `/api/*`. Su Vercel serverless questo significa:
+`src/lib/security/rate-limiter.ts` tiene i contatori **in memoria di processo**, applicati dal proxy a tutte le `/api/*`. Su Vercel serverless questo significa:
 
 - i contatori si azzerano a ogni cold start;
 - non sono condivisi tra istanze parallele, quindi il limite effettivo è per-istanza e non globale.

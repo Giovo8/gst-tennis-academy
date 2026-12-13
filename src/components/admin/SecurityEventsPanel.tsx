@@ -16,7 +16,7 @@ import {
  * Registro degli eventi di sicurezza (accessi negati, blocchi CSRF, rate limit).
  *
  * Mostra solo le anomalie: il traffico normale non viene registrato, e le
- * richieste alle risorse statiche e a /_next/image non passano dal middleware,
+ * richieste alle risorse statiche e a /_next/image non passano dal proxy,
  * quindi non compaiono qui. Per quelle serve il Firewall di Vercel.
  */
 

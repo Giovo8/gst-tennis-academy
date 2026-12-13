@@ -18,7 +18,7 @@ export async function createClient() {
             cookieStore.set({ name, value, ...options });
           } catch {
             // Expected when called from a Server Component; sessions are
-            // refreshed by middleware. Logged at debug for diagnostics.
+            // refreshed by the proxy. Logged at debug for diagnostics.
             logger.debug('Supabase cookie set skipped (Server Component context)', {
               cookie: name,
             });
@@ -29,7 +29,7 @@ export async function createClient() {
             cookieStore.set({ name, value: '', ...options });
           } catch {
             // Expected when called from a Server Component; sessions are
-            // refreshed by middleware. Logged at debug for diagnostics.
+            // refreshed by the proxy. Logged at debug for diagnostics.
             logger.debug('Supabase cookie remove skipped (Server Component context)', {
               cookie: name,
             });

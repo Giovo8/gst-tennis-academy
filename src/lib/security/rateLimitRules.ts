@@ -1,6 +1,6 @@
 /**
  * Regole di rate limiting per le route API, applicate centralmente dal
- * middleware invece che route per route.
+ * proxy (`src/proxy.ts`) invece che route per route.
  *
  * Perché centralizzate: le route API sono decine e ne nascono di nuove; agganciare
  * il limitatore a mano in ognuna lascerebbe scoperte quelle dimenticate e quelle

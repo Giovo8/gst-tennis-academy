@@ -4,7 +4,7 @@ import { logSecurityEvent, getClientIp } from '@/lib/security/securityEvents';
 import { applyRateLimit } from '@/lib/security/rate-limiter';
 import { resolveRateLimitRule } from '@/lib/security/rateLimitRules';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const method = request.method;
 
@@ -97,7 +97,7 @@ export async function middleware(request: NextRequest) {
   // Rinnova la sessione se l'access token è scaduto, mantenendola viva tra le
   // richieste. getClaims() verifica il JWT in locale (chiavi asimmetriche) e va
   // in rete solo per il refresh; getUser() interrogava Supabase Auth ogni volta.
-  // Il middleware non decide nulla sui permessi: la protezione resta in
+  // Il proxy non decide nulla sui permessi: la protezione resta in
   // verifyAuth e nella RLS.
   await supabase.auth.getClaims();
 

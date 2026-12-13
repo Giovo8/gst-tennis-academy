@@ -36,7 +36,7 @@ Versione ridotta di `CLAUDE.md` (root del repo), che resta il riferimento comple
 ## Non toccare senza conferma
 
 - Migrazioni SQL esistenti, policy RLS, funzioni/trigger DB
-- `middleware.ts` (CSRF + rate limiting + sessione), `verifyAuth.ts`, security headers in `next.config.ts`
+- `proxy.ts` (CSRF + rate limiting + sessione), `verifyAuth.ts`, security headers in `next.config.ts`
 - Nuove dipendenze o servizi esterni (Stripe e Sentry NON sono integrati)
 
 ## Comandi

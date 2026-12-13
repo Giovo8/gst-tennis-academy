@@ -51,7 +51,7 @@ src/
 ├── components/     # componenti per area (bookings, tournaments, dashboard, landing, ui…)
 ├── lib/            # logica condivisa: auth, supabase, bookings, courses, email, security, validation…
 ├── __tests__/      # test Jest
-└── middleware.ts   # CSRF + rate limiting + refresh della sessione
+└── proxy.ts        # CSRF + rate limiting + refresh della sessione
 supabase/
 ├── migrations/     # migrazioni SQL numerate, applicate a mano dallo SQL Editor
 ├── scripts/        # script una tantum necessari al setup da zero
@@ -64,7 +64,7 @@ docs/               # documentazione
 
 | Documento                               | Contenuto                                                         |
 | --------------------------------------- | ----------------------------------------------------------------- |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struttura, middleware, autenticazione, client Supabase, realtime  |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struttura, proxy, autenticazione, client Supabase, realtime       |
 | [FEATURES.md](docs/FEATURES.md)         | Funzionalità per modulo                                           |
 | [ROLES.md](docs/ROLES.md)               | Ruoli e pagine di ogni area                                       |
 | [API.md](docs/API.md)                   | Tutte le API route con metodi e autenticazione richiesta          |

@@ -28,7 +28,7 @@ Pre-commit: `.husky/pre-commit` lancia lint-staged (Prettier sui file staged); l
 - **Utente corrente lato client**: usare `getSessionUser()` (`src/lib/auth/clientSession.ts`, sessione locale, zero rete), non `supabase.auth.getUser()` che fa un round-trip al server Auth. Lato server resta obbligatorio `getUser()`/`verifyAuth`.
 - **Accesso ai dati**: molte letture/scritture avvengono direttamente dalle pagine via Supabase + RLS; le API servono per service role, conflitti, email, notifiche ad altri utenti, upload. **Niente API route né metodi senza un chiamante nel frontend** (unica eccezione: `/api/health`).
 - **Performance/fluidità**: i layout dashboard non bloccano il render (controllo ruolo in parallelo); niente polling stretto (preferire Realtime con filtro + fallback lento a scheda visibile); niente `setLoading(true)` sui ricaricamenti in background; librerie pesanti (Recharts) via `next/dynamic` con segnaposto ad altezza fissa; animazioni in CSS (framer-motion è stato rimosso: non reintrodurlo).
-- **Middleware** (`src/middleware.ts`): CSRF (blocca mutazioni API con Origin non in whitelist) + rate limiting su tutte le `/api/*` (regole in `src/lib/security/rateLimitRules.ts`, contatore in memoria) + refresh sessione per le pagine. NON controlla i ruoli.
+- **Proxy** (`src/proxy.ts`, ex middleware; runtime Node.js): CSRF (blocca mutazioni API con Origin non in whitelist) + rate limiting su tutte le `/api/*` (regole in `src/lib/security/rateLimitRules.ts`, contatore in memoria) + refresh sessione per le pagine. NON controlla i ruoli.
 - **Validazione**: schemi Zod in `src/lib/validation/schemas.ts` (dopo `sanitizeObject()`) — usali per ogni nuovo body POST/PUT/PATCH; non passare mai il body intero a `insert`/`update` (whitelist dei campi).
 - **Logging**: `src/lib/logger/secure-logger.ts` (redige campi sensibili) — mai `console.log` con dati utente. Le anomalie di sicurezza vanno in `security_events` (`logSecurityEvent`).
 - **Date lato server**: sempre `timeZone: 'Europe/Rome'` in `toLocaleDateString`/`toLocaleTimeString` (Vercel gira in UTC).
@@ -80,7 +80,7 @@ Le pagine sono grandi e simili tra aree (admin, atleta, maestro): prima di scriv
 
 - Modificare o eliminare **migrazioni SQL esistenti**, policy RLS o funzioni DB.
 - Usare la **service role key** in nuovi endpoint senza controllo di ownership/ruolo.
-- Cambiare `next.config.ts` (security headers/CSP), `middleware.ts` o `verifyAuth.ts`.
+- Cambiare `next.config.ts` (security headers/CSP), `proxy.ts` o `verifyAuth.ts`.
 - Aggiungere dipendenze o integrare servizi esterni (Stripe e Sentry NON sono integrati: non aggiungerli per completare vecchi riferimenti).
 - Commit/push: solo su richiesta.
 

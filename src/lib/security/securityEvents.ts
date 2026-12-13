@@ -7,8 +7,7 @@
  *
  * L'inserimento passa dall'API REST di Supabase invece che dal client
  * `@supabase/supabase-js` perché questo modulo viene importato anche da
- * `src/middleware.ts`, che gira su runtime Edge: `fetch` è disponibile ovunque,
- * l'SDK andrebbe incluso nel bundle del middleware.
+ * `src/proxy.ts`: `fetch` basta, l'SDK andrebbe incluso nel bundle del proxy.
  *
  * La scrittura non deve mai far fallire la richiesta che la origina: ogni errore
  * viene inghiottito e loggato, con un timeout per non allungare la risposta se
@@ -26,7 +25,7 @@ type SecurityEventType =
   | 'auth.ruolo_insufficiente'
   /** Nessuna sessione valida sulle route che usano i cookie. */
   | 'auth.sessione_assente'
-  /** Mutazione API con header Origin fuori whitelist (vedi middleware). */
+  /** Mutazione API con header Origin fuori whitelist (vedi proxy). */
   | 'csrf.origin_rifiutata'
   /** Limite di richieste superato per un identificativo client. */
   | 'rate_limit.superato';
