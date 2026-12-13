@@ -16,6 +16,7 @@ import AuthGuard from '@/components/auth/AuthGuard';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast';
 import DateCalendarPanel from '@/components/ui/DateCalendarPanel';
+import { isoToDisplay, displayToIso } from '@/lib/utils/dateInput';
 
 interface Athlete {
   id: string;
@@ -250,19 +251,6 @@ export default function NuovoCorsoPage() {
     const d = new Date(date);
     d.setHours(12, 0, 0, 0);
     return d;
-  }
-
-  function isoToDisplay(iso: string): string {
-    if (!iso) return '';
-    const parts = iso.split('-');
-    if (parts.length !== 3) return '';
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-
-  function displayToIso(text: string): string {
-    const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!match) return '';
-    return `${match[3]}-${match[2]}-${match[1]}`;
   }
 
   function handlePeriodDateText(pidx: number, field: 'start' | 'end', value: string) {

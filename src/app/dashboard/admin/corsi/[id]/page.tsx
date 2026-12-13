@@ -25,7 +25,12 @@ import {
   getCourseTimeForDate,
 } from '@/lib/courses/schedule';
 import DatePickerModal from '@/components/ui/DatePickerModal';
-import { parseDateInput, toInputDateValue } from '@/lib/utils/dateInput';
+import {
+  displayToIso,
+  isoToDisplay,
+  parseDateInput,
+  toInputDateValue,
+} from '@/lib/utils/dateInput';
 import { getInitials } from '@/lib/utils';
 
 type Athlete = {
@@ -144,19 +149,6 @@ export default function CorsoDetailPage() {
     const match = timeStr.match(/(\d{1,2}:\d{2})\s*[\u2013\-]\s*(\d{1,2}:\d{2})/);
     if (!match) return { start: timeStr.trim(), end: '' };
     return { start: match[1], end: match[2] };
-  }
-
-  function isoToDisplay(iso: string): string {
-    if (!iso) return '';
-    const parts = iso.split('-');
-    if (parts.length !== 3) return '';
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-
-  function displayToIso(text: string): string {
-    const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!match) return '';
-    return `${match[3]}-${match[2]}-${match[1]}`;
   }
 
   function handleEditingDateTextChange(value: string) {

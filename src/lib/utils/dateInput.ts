@@ -22,3 +22,18 @@ export function formatDateInputLabel(value: string): string {
   if (!date) return 'gg/mm/aaaa';
   return date.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
+/** Da `aaaa-mm-gg` a `gg/mm/aaaa` (testo dei campi data digitabili); stringa vuota se non valida. */
+export function isoToDisplay(iso: string): string {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return '';
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+/** Da `gg/mm/aaaa` a `aaaa-mm-gg`; stringa vuota finché il testo non è completo. */
+export function displayToIso(text: string): string {
+  const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return '';
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}

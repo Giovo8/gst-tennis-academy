@@ -10,6 +10,7 @@ import { useBookingDrag, type DragTarget } from './hooks/useBookingDrag';
 import { useTimelineData, type Booking } from './hooks/useTimelineData';
 import DateNavigator from '@/components/bookings/DateNavigator';
 import { TOURNAMENT_BOOKING_BACKGROUND } from '@/lib/bookings/tournamentBookings';
+import { formatEntryTimeRange, getEntryStatusLabel } from '@/lib/bookings/bookingStatus';
 import {
   Modal,
   ModalContent,
@@ -363,26 +364,6 @@ export default function BookingsTimeline({
       return { text: notes || 'Altro', isAltro: true };
     }
     return { text: reason, isAltro: false };
-  }
-
-  function formatEntryTimeRange(booking: Booking): string {
-    const start = new Date(booking.start_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const end = new Date(booking.end_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    return `${start} - ${end}`;
-  }
-
-  function getEntryStatusLabel(booking: Booking): string {
-    if (booking.isBlock) return 'Campo bloccato';
-    if (booking.status === 'confirmed') return 'Confermata';
-    if (booking.status === 'pending') return 'In attesa';
-    if (booking.status === 'cancelled') return 'Annullata';
-    return booking.status;
   }
 
   function getEntryDetailsPath(booking: Booking): string {

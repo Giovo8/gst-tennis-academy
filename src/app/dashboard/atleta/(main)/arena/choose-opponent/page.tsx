@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getOccupiedSlotLabel } from '@/lib/bookings/bookingStatus';
+import {
+  formatEntryTimeRange,
+  getEntryStatusLabel,
+  getOccupiedSlotLabel,
+} from '@/lib/bookings/bookingStatus';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { useCourts } from '@/lib/hooks/useCourts';
@@ -407,26 +411,6 @@ export default function CreateChallengePage() {
     maxDate.setMonth(maxDate.getMonth() + 24);
     return maxDate;
   };
-
-  function formatEntryTimeRange(booking: any): string {
-    const start = new Date(booking.start_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const end = new Date(booking.end_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    return `${start} - ${end}`;
-  }
-
-  function getEntryStatusLabel(booking: any): string {
-    if (booking.isBlock) return 'Campo bloccato';
-    if (booking.status === 'confirmed') return 'Confermata';
-    if (booking.status === 'pending') return 'In attesa';
-    if (booking.status === 'cancelled') return 'Annullata';
-    return booking.status;
-  }
 
   function getEntryDetailsPath(booking: any): string {
     return booking.isBlock ? `${dashboardBase}/arena` : `${dashboardBase}/bookings/${booking.id}`;

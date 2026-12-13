@@ -25,6 +25,7 @@ import { useDragScroll } from '@/components/admin/hooks/useDragScroll';
 import { MATCH_FORMATS, type MatchFormat } from '@/lib/bookings/bookingTypes';
 import TournamentMatchCard from '@/components/bookings/TournamentMatchCard';
 import { useBookableTournaments } from '@/lib/hooks/useBookableTournaments';
+import { formatEntryTimeRange, getEntryStatusLabel } from '@/lib/bookings/bookingStatus';
 import {
   TOURNAMENT_BOOKING_TYPE,
   TOURNAMENT_BOOKING_BACKGROUND,
@@ -181,27 +182,6 @@ function NewAdminBookingPageInner({ basePath = '/dashboard/admin' }: NewAdminBoo
     if (booking.type === 'torneo') return 'Torneo';
     if (booking.type === 'arena') return 'Match Arena';
     return 'Campo';
-  }
-
-  function formatEntryTimeRange(booking: ExistingBooking): string {
-    const start = new Date(booking.start_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const end = new Date(booking.end_time).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    return `${start} - ${end}`;
-  }
-
-  function getEntryStatusLabel(booking: ExistingBooking): string {
-    if (booking.isBlock) return 'Campo bloccato';
-    if (booking.isCourse) return 'Corso';
-    if (booking.status === 'confirmed') return 'Confermata';
-    if (booking.status === 'pending') return 'In attesa';
-    if (booking.status === 'cancelled') return 'Annullata';
-    return booking.status;
   }
 
   function getEntryDetailsPath(booking: ExistingBooking): string {

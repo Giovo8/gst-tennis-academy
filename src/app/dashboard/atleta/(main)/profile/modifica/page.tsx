@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { toastError } from '@/lib/toast';
 import { resolvePhoneUpdate } from '@/lib/utils/phone';
 import DateCalendarPanel from '@/components/ui/DateCalendarPanel';
+import { isoToDisplay, displayToIso } from '@/lib/utils/dateInput';
 
 type Profile = {
   id: string;
@@ -507,19 +508,6 @@ export default function AthleteProfileEditPage({
     return (
       <DateCalendarPanel open={isOpen} value={selectedIso || ''} onSelect={selectCalendarDay} />
     );
-  }
-
-  function isoToDisplay(iso: string): string {
-    if (!iso) return '';
-    const parts = iso.split('-');
-    if (parts.length !== 3) return '';
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-
-  function displayToIso(text: string): string {
-    const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!match) return '';
-    return `${match[3]}-${match[2]}-${match[1]}`;
   }
 
   function handleDateTextChange(

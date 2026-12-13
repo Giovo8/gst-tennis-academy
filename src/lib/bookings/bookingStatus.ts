@@ -54,3 +54,30 @@ export function getOccupiedSlotLabel(entry: { type?: string | null; isBlock?: bo
 export function isArenaBooking(booking: { type: string; notes?: string | null }): boolean {
   return booking.type === 'arena' || !!booking.notes?.toLowerCase().includes('sfida arena');
 }
+
+/** Fascia oraria `hh:mm - hh:mm` di una voce della timeline campi (prenotazione, blocco o corso). */
+export function formatEntryTimeRange(entry: { start_time: string; end_time: string }): string {
+  const start = new Date(entry.start_time).toLocaleTimeString('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const end = new Date(entry.end_time).toLocaleTimeString('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${start} - ${end}`;
+}
+
+/** Stato leggibile di una voce della timeline campi. */
+export function getEntryStatusLabel(entry: {
+  status?: string | null;
+  isBlock?: boolean;
+  isCourse?: boolean;
+}): string {
+  if (entry.isBlock) return 'Campo bloccato';
+  if (entry.isCourse) return 'Corso';
+  if (entry.status === 'confirmed') return 'Confermata';
+  if (entry.status === 'pending') return 'In attesa';
+  if (entry.status === 'cancelled') return 'Annullata';
+  return entry.status;
+}

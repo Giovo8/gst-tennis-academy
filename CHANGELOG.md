@@ -4,6 +4,12 @@ Modifiche rilevanti a GST Tennis Academy, dalla più recente.
 
 ## [Unreleased]
 
+### Ottimizzazioni
+
+- **CI su GitHub Actions** (`.github/workflows/ci.yml`): a ogni push su `main` e a ogni pull request girano `npx tsc --noEmit` e `npm test` (senza credenziali Supabase: la suite `tournament-flows` resta saltata).
+- **Tolta la dipendenza `@google/generative-ai`**: la traduzione in `/api/ai-news/cleanup` chiama Gemini via REST, come già la Edge Function `genera-news`. Stesse variabili (`GEMINI_API_KEY`, `GEMINI_MODEL`), stesso comportamento.
+- **Helper condivisi**: `isoToDisplay` / `displayToIso` (campi data digitabili, in `lib/utils/dateInput.ts`) al posto di quattro copie; `formatEntryTimeRange` / `getEntryStatusLabel` (finestra di dettaglio di una voce della timeline campi, in `lib/bookings/bookingStatus.ts`) al posto di cinque copie. Test dedicati.
+
 ### Aggiornamenti e correzioni
 
 - **Next.js 16.5.1** (da 16.4.3): aggiornamento di sicurezza (avvisi GitHub su cache, ottimizzazione immagini e runtime Edge). Aggiornati anche, senza cambi di versione principale, `eslint-config-next`, `@supabase/supabase-js`, Tailwind CSS, `recharts`, `resend`, `sharp`, `tailwind-merge` e `@types/react`; corrette le vulnerabilità di `cross-spawn`, `ws` e `typescript-eslint` (strumenti di sviluppo e test).

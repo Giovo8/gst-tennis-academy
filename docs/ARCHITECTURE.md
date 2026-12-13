@@ -12,7 +12,6 @@ Panoramica tecnica di GST Tennis Academy: stack, struttura del progetto, proxy, 
 | `@supabase/supabase-js`, `@supabase/ssr`                       | Auth, PostgreSQL, Storage, Realtime; sessione via cookie      |
 | Zod                                                            | Validazione dei body delle API                                |
 | Resend                                                         | Email transazionali                                           |
-| `@google/generative-ai`                                        | Traduzione nella bonifica notizie AI (`/api/ai-news/cleanup`) |
 | `rss-parser`                                                   | Test dei feed RSS delle notizie AI                            |
 | `recharts`                                                     | Grafici della dashboard maestro (caricati con `next/dynamic`) |
 | `sharp`                                                        | Conversione in WebP delle immagini caricate                   |
