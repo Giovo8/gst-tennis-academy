@@ -1,17 +1,32 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 
 import Link from 'next/link';
-import { Calendar, Loader2, Search, X, ArrowUpDown, SlidersHorizontal, Plus } from 'lucide-react';
 import {
-  TOURNAMENT_BOOKING_TYPE,
-  TOURNAMENT_BOOKING_BACKGROUND,
-} from '@/lib/bookings/tournamentBookings';
+  Calendar,
+  Loader2,
+  Search,
+  X,
+  ArrowUpDown,
+  SlidersHorizontal,
+  Plus,
+  MoreVertical,
+  RotateCcw,
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 import { toastError } from '@/lib/toast';
+import {
+  getBookingTypeLabel,
+  isCancelledBooking,
+  isSuccessfulBooking,
+} from '@/lib/bookings/bookingStatus';
+import { downloadCsv } from '@/lib/utils/csv';
+import BookingListCard from '@/components/bookings/BookingListCard';
+import { mergeConsecutiveBookings } from '@/lib/bookings/mergeConsecutiveBookings';
 import {
   COURSE_DAY_INDEX,
   getCourseCourtForDate,
@@ -93,6 +108,16 @@ function getNextCourseLessonDate(course: CourseData, fromDateStr: string): strin
   return futureExtras[0] ?? null;
 }
 
+const BOOKING_STATUS_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  confirmed: 'Confermata',
+  confirmed_by_coach: 'Confermata dal maestro',
+  completed: 'Completata',
+  cancelled: 'Annullata',
+  cancellation_requested: 'Annullamento richiesto',
+  rejected: 'Rifiutata',
+};
+
 type BookingsPageProps = {
   mode?: 'default' | 'history';
   basePath?: string;
@@ -102,7 +127,6 @@ export default function BookingsPage({
   mode = 'default',
   basePath = '/dashboard/admin',
 }: BookingsPageProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +146,8 @@ export default function BookingsPage({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [courseNextLessons, setCourseNextLessons] = useState<CourseLesson[]>([]);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const [cancellingToday, setCancellingToday] = useState(false);
 
   const getPrimaryParticipant = (booking: Booking) =>
     booking.participants?.find((participant) => participant.full_name?.trim().length > 0) || null;
@@ -336,57 +362,8 @@ export default function BookingsPage({
 
   const baseBookings = bookings;
 
-  // Merge consecutive bookings of the same user on the same court
-  const mergeConsecutiveBookings = (bookings: Booking[]): Booking[] => {
-    if (bookings.length === 0) return [];
-
-    // Sort by start time, court, and user
-    const sorted = [...bookings].sort((a, b) => {
-      const courtCompare = a.court.localeCompare(b.court);
-      if (courtCompare !== 0) return courtCompare;
-
-      const userCompare = a.user_id.localeCompare(b.user_id);
-      if (userCompare !== 0) return userCompare;
-
-      return new Date(a.start_time).getTime() - new Date(b.start_time).getTime();
-    });
-
-    const merged: Booking[] = [];
-    let current = sorted[0];
-
-    for (let i = 1; i < sorted.length; i++) {
-      const next = sorted[i];
-
-      // Check if same user, same court, same type, and consecutive times
-      const currentEnd = new Date(current.end_time);
-      const nextStart = new Date(next.start_time);
-      const sameParticipant =
-        getParticipantIdentityKey(current) === getParticipantIdentityKey(next);
-      const sameCourt = current.court === next.court;
-      const sameType = current.type === next.type;
-      const sameCoach = current.coach_id === next.coach_id;
-      const sameStatus = current.status === next.status;
-      const consecutive = currentEnd.getTime() === nextStart.getTime();
-
-      if (sameParticipant && sameCourt && sameType && sameCoach && sameStatus && consecutive) {
-        // Merge: extend current end time, keep first booking ID
-        current = {
-          ...current,
-          end_time: next.end_time,
-        };
-      } else {
-        // Not mergeable, push current and move to next
-        merged.push(current);
-        current = next;
-      }
-    }
-
-    // Push the last one
-    merged.push(current);
-    return merged;
-  };
-
-  const mergedBaseBookings = mergeConsecutiveBookings(baseBookings);
+  // Slot consecutivi dello stesso gruppo sullo stesso campo → una riga
+  const mergedBaseBookings = mergeConsecutiveBookings(baseBookings, getParticipantIdentityKey);
 
   const filteredBookings = mergedBaseBookings.filter((booking) => {
     const now = new Date();
@@ -398,12 +375,8 @@ export default function BookingsPage({
       bookingStartDateObj.getDate() === now.getDate() &&
       bookingStartDateObj.getMonth() === now.getMonth() &&
       bookingStartDateObj.getFullYear() === now.getFullYear();
-    const isCancelled =
-      booking.status === 'cancelled' || booking.status === 'cancellation_requested';
-    const isSuccessful =
-      booking.status === 'confirmed' ||
-      booking.status === 'completed' ||
-      booking.status === 'confirmed_by_coach';
+    const isCancelled = isCancelledBooking(booking.status);
+    const isSuccessful = isSuccessfulBooking(booking.status);
 
     const matchesVisibility =
       filterVisibility === 'active'
@@ -569,10 +542,71 @@ export default function BookingsPage({
     return sortOrder === 'asc' ? aTime - bTime : bTime - aTime;
   });
 
-  const formatTime = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-  };
+  function exportBookings() {
+    setIsActionsMenuOpen(false);
+    if (sortedBookings.length === 0) {
+      toast('Nessuna prenotazione da esportare');
+      return;
+    }
+    const time = (iso: string) =>
+      new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    downloadCsv(`prenotazioni-${localDateStr(new Date())}.csv`, [
+      ['Data', 'Inizio', 'Fine', 'Campo', 'Tipo', 'Atleta', 'Email', 'Maestro', 'Stato', 'Note'],
+      ...sortedBookings.map((booking) => [
+        new Date(booking.start_time).toLocaleDateString('it-IT'),
+        time(booking.start_time),
+        time(booking.end_time),
+        booking.court,
+        getBookingTypeLabel(booking),
+        getAthleteDisplayName(booking),
+        getAthleteDisplayEmail(booking),
+        booking.coach_profile?.full_name ?? '',
+        BOOKING_STATUS_LABELS[booking.status] ?? booking.status,
+        booking.notes ?? '',
+      ]),
+    ]);
+  }
+
+  // Annulla le prenotazioni di oggi non ancora concluse (es. campi impraticabili)
+  async function cancelTodayBookings() {
+    setIsActionsMenuOpen(false);
+    const now = new Date();
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+    setCancellingToday(true);
+    try {
+      const { data: todayBookings, error } = await supabase
+        .from('bookings')
+        .select('id')
+        .gte('start_time', dayStart.toISOString())
+        .lt('start_time', dayEnd.toISOString())
+        .gt('end_time', now.toISOString())
+        .not('status', 'in', '(cancelled,cancellation_requested)');
+      if (error) throw error;
+
+      const ids = (todayBookings ?? []).map((booking) => booking.id);
+      if (ids.length === 0) {
+        toast('Nessuna prenotazione da annullare oggi');
+        return;
+      }
+      const label = ids.length === 1 ? '1 prenotazione' : `${ids.length} prenotazioni`;
+      if (!confirm(`Annullare ${label} di oggi non ancora concluse?`)) return;
+
+      const { error: updateError } = await supabase
+        .from('bookings')
+        .update({ status: 'cancelled' })
+        .in('id', ids);
+      if (updateError) throw updateError;
+
+      toast.success(ids.length === 1 ? 'Prenotazione annullata' : `${label} annullate`);
+      await loadBookings();
+    } catch (error) {
+      toastError(error, 'Annullamento non riuscito');
+    } finally {
+      setCancellingToday(false);
+    }
+  }
 
   const renderSearchWithFilter = () => (
     <div className="flex flex-col gap-3 w-full">
@@ -592,13 +626,17 @@ export default function BookingsPage({
           onClick={() => setIsFilterPanelOpen((prev) => !prev)}
           className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
             hasActiveFilters || isFilterPanelOpen
-              ? 'border-secondary bg-secondary text-white hover:opacity-90'
-              : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+              ? 'border-[#023047] bg-[#023047] text-white hover:opacity-90'
+              : 'border-secondary bg-secondary text-white hover:opacity-90'
           }`}
           aria-label="Mostra o nascondi chips filtri"
           title="Filtri"
         >
-          <SlidersHorizontal className="h-5 w-5" />
+          {isFilterPanelOpen ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <SlidersHorizontal className="h-5 w-5" />
+          )}
         </button>
       </div>
 
@@ -618,7 +656,7 @@ export default function BookingsPage({
               className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
                 sortBy === 'date' && sortOrder === 'desc'
                   ? 'border-[#023047] bg-[#023047] text-white hover:opacity-90'
-                  : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+                  : 'border-secondary bg-secondary text-white hover:opacity-90'
               }`}
               aria-label="Inverti ordinamento"
               title="Inverti ordinamento"
@@ -651,8 +689,8 @@ export default function BookingsPage({
                     }
                     className={`h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors sm:flex-1 sm:min-w-0 ${
                       isSelected
-                        ? 'border-secondary bg-secondary text-white'
-                        : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+                        ? 'border-[#023047] bg-[#023047] text-white'
+                        : 'border-secondary bg-secondary text-white hover:opacity-90'
                     }`}
                   >
                     {option.label}
@@ -679,7 +717,7 @@ export default function BookingsPage({
               aria-label="Reset filtri"
               title="Reset filtri"
             >
-              <X className="h-4 w-4" />
+              <RotateCcw className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -709,14 +747,65 @@ export default function BookingsPage({
       )}
 
       {mode !== 'history' && (
-        <div className="w-full">
-          <Link
-            href={`${basePath}/bookings/new`}
-            className="w-full px-4 py-3 text-sm font-semibold text-white bg-secondary rounded-lg hover:opacity-90 transition-all flex items-center justify-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Nuova Prenotazione</span>
-          </Link>
+        <div className="flex flex-col gap-3 w-full">
+          <div className="flex items-center gap-2 w-full">
+            <Link
+              href={`${basePath}/bookings/new`}
+              className="flex-1 h-11 px-4 text-sm font-semibold text-white bg-secondary rounded-lg hover:opacity-90 transition-all flex items-center justify-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Nuova Prenotazione</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsActionsMenuOpen((open) => !open)}
+              disabled={cancellingToday}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors disabled:opacity-60 ${
+                isActionsMenuOpen
+                  ? 'border-[#023047] bg-[#023047] text-white hover:opacity-90'
+                  : 'border-secondary bg-secondary text-white hover:opacity-90'
+              }`}
+              aria-label="Altre azioni"
+              aria-expanded={isActionsMenuOpen}
+              title="Altre azioni"
+            >
+              {cancellingToday ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : isActionsMenuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <MoreVertical className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+
+          {isActionsMenuOpen && (
+            <div className="w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex min-w-max items-center gap-2 sm:min-w-0 sm:w-full">
+                <button
+                  type="button"
+                  onClick={exportBookings}
+                  className="h-11 shrink-0 inline-flex items-center rounded-lg border border-[#023047] bg-[#023047] px-3 text-sm font-semibold text-white hover:opacity-90 transition-colors sm:flex-1 sm:justify-center sm:min-w-0"
+                >
+                  Esporta prenotazioni
+                </button>
+                <Link
+                  href={`${basePath}/courts/new`}
+                  className="h-11 shrink-0 inline-flex items-center rounded-lg border border-[#023047] bg-[#023047] px-3 text-sm font-semibold text-white hover:opacity-90 transition-colors sm:flex-1 sm:justify-center sm:min-w-0"
+                >
+                  Blocca campo
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void cancelTodayBookings()}
+                  disabled={cancellingToday}
+                  className="h-11 shrink-0 inline-flex items-center rounded-lg border border-[#023047] bg-[#023047] px-3 text-sm font-semibold text-white hover:opacity-90 transition-colors sm:flex-1 sm:justify-center sm:min-w-0 disabled:opacity-60"
+                >
+                  Annulla prenotazioni di oggi
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -785,78 +874,14 @@ export default function BookingsPage({
               );
             }
             const booking = item.data;
-            const isCancelledBooking =
-              booking.status === 'cancelled' || booking.status === 'cancellation_requested';
-            const isPastBooking = new Date(booking.end_time) < new Date();
-            const start = new Date(booking.start_time);
-            const isArenaBooking =
-              booking.type === 'arena' || booking.notes?.toLowerCase().includes('sfida arena');
-
-            let typeBg = '';
-            if (isCancelledBooking || isPastBooking) {
-              typeBg = '#9ca3af';
-            } else if (booking.type === 'lezione_privata' || booking.type === 'lezione_gruppo') {
-              typeBg = '#023047';
-            } else if (booking.type === TOURNAMENT_BOOKING_TYPE) {
-              typeBg = TOURNAMENT_BOOKING_BACKGROUND;
-            } else if (isArenaBooking) {
-              typeBg = '#023b52';
-            } else {
-              typeBg = 'var(--secondary)';
-            }
-
-            const typeLabel =
-              booking.type === 'lezione_privata'
-                ? 'Lezione Priv.'
-                : booking.type === 'lezione_gruppo'
-                ? 'Lezione Gruppo'
-                : booking.type === 'torneo'
-                ? 'Torneo'
-                : isArenaBooking
-                ? 'Arena'
-                : 'Campo';
-
             return (
-              <div
+              <BookingListCard
                 key={booking.id}
-                className="rounded-lg overflow-visible cursor-pointer hover:opacity-95 transition-opacity"
-                style={{ background: typeBg }}
-              >
-                <div
-                  className="flex items-center gap-4 py-3 px-3"
-                  onClick={() => router.push(`${basePath}/bookings/${booking.id}`)}
-                >
-                  {/* Date box */}
-                  <div className="flex flex-col items-center justify-center bg-white/10 rounded-lg w-11 py-1.5 flex-shrink-0">
-                    <span className="text-[10px] uppercase font-bold text-white/70 leading-none">
-                      {start.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')}
-                    </span>
-                    <span className="text-lg font-bold text-white leading-none mt-0.5 tabular-nums">
-                      {start.getDate()}
-                    </span>
-                  </div>
-
-                  {/* Info principale */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-white text-sm truncate">
-                      {getAthleteDisplayName(booking)}
-                    </p>
-                    <p className="text-xs text-white/70 mt-0.5">
-                      {formatTime(booking.start_time)}–{formatTime(booking.end_time)} ·{' '}
-                      {booking.court}
-                      {(booking.type === 'lezione_privata' || booking.type === 'lezione_gruppo') &&
-                        booking.coach_profile?.full_name && (
-                          <span> · {booking.coach_profile.full_name}</span>
-                        )}
-                    </p>
-                  </div>
-
-                  {/* Type label */}
-                  <span className="text-[10px] font-semibold text-white/70 flex-shrink-0 uppercase tracking-wide hidden sm:block">
-                    {typeLabel}
-                  </span>
-                </div>
-              </div>
+                href={`${basePath}/bookings/${booking.id}`}
+                booking={booking}
+                title={getAthleteDisplayName(booking)}
+                coachName={booking.coach_profile?.full_name}
+              />
             );
           })}
         </div>

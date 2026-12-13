@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, GraduationCap } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { getInitials } from '@/lib/utils';
 
 import { getSessionUser } from '@/lib/auth/clientSession';
 import { computeLessonDates } from '@/lib/courses/schedule';
@@ -244,13 +245,7 @@ export default function AtletaCorsoDetailPage() {
           </div>
           <ul className="flex flex-col gap-2 px-4 py-4">
             {maestros.map((name, i) => {
-              const initials = name
-                .trim()
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
+              const initials = getInitials(name);
               return (
                 <li key={i}>
                   <div

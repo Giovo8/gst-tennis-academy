@@ -58,7 +58,7 @@ export default function RotateDeviceHint() {
       <button
         type="button"
         onClick={dismiss}
-        className="mt-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--secondary)]"
+        className="mt-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-white/90 focus:outline-none"
       >
         Continua in verticale
       </button>

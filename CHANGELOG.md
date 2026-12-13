@@ -4,6 +4,38 @@ Modifiche rilevanti a GST Tennis Academy, dalla più recente.
 
 ## [Unreleased]
 
+### Aggiornamenti e correzioni
+
+- **Next.js 16.5.1** (da 16.4.3): aggiornamento di sicurezza (avvisi GitHub su cache, ottimizzazione immagini e runtime Edge). Aggiornati anche, senza cambi di versione principale, `eslint-config-next`, `@supabase/supabase-js`, Tailwind CSS, `recharts`, `resend`, `sharp`, `tailwind-merge` e `@types/react`; corrette le vulnerabilità di `cross-spawn`, `ws` e `typescript-eslint` (strumenti di sviluppo e test).
+- **Date delle lezioni dei corsi**: per i corsi iniziati con l'ora solare, dopo il passaggio all'ora legale ogni lezione risultava al giorno prima (es. lunedì 30/03 come 29/03), quindi presenze e lezioni annullate non combaciavano. `computeLessonDates` (`src/lib/courses/schedule.ts`) ora conta i giorni in UTC; test dedicato in fuso italiano.
+- **Esportazione CSV**: il testo che inizia con `=`, `+`, `-` o `@` (es. una nota) resta testo e non viene eseguito come formula da Excel.
+- **Menu ridotto**: se il browser non permette di salvare la preferenza (alcune navigazioni private) la dashboard resta utilizzabile con il menu espanso.
+
+### Allineamento ai componenti condivisi
+
+- **Lista prenotazioni atleta/maestro**: le righe usano `components/bookings/BookingListCard` e gli stati `bookingStatus` (come la lista admin); la riga è un vero link. Tolto il menu azioni mai visibile e la funzione di annullamento che serviva solo a quello (l'annullamento resta nel dettaglio della prenotazione).
+- **Helper condivisi**: `getInitials` (iniziali di un nome, in `lib/utils.ts`) al posto di una quindicina di copie; `ROLE_LABELS` spostato in `lib/roles.ts` e usato dalle mappe per ruolo; `getOccupiedSlotLabel` per la lista degli orari occupati nei form sfida Arena; `getChallengeStatusLabel` anche nella lista Arena dell'atleta. Tolto il contorno di focus rimasto su due caselle di spunta.
+- **Tab dei gironi**: Classifica e Calendario usano `components/ui/SegmentedTabs` (come campionato e dettaglio torneo) invece di due pulsanti con icona.
+
+### Menu azioni nella lista prenotazioni (admin/gestore)
+
+- Accanto a "Nuova Prenotazione" un pulsante quadrato con tre puntini (stile del pulsante filtri) mostra sotto tre pillole: **Esporta prenotazioni** (CSV della lista con i filtri attivi, apribile in Excel), **Blocca campo** (creazione di un blocco) e **Annulla prenotazioni di oggi** (dopo conferma con il numero di prenotazioni, annulla quelle di oggi non ancora concluse).
+
+### Barra in alto desktop
+
+- Profilo, esci e notifiche si spostano dal fondo della sidebar alla barra in alto a destra, accanto alla lente di ricerca (da sinistra: cerca, notifiche, poi nome e avatar in un riquadro blu); "Esci" è una voce in fondo alla sidebar.
+- In cima alla sidebar logo e scritta "Area GST" in un riquadro blu (solo il logo a menu ridotto) che porta alla dashboard dell'area; in fondo, sopra "Esci", le voci **Home** (pagina pubblica) e **Riduci menu**, che lascia solo le icone. La scelta resta salvata nel browser.
+- Il menu notifiche si apre sotto la campanella, allineato a destra (prima si apriva verso l'alto, fuori dallo schermo); anche la ricerca utente su desktop è ora una tendina sotto la lente, con lo stile del menu notifiche (intestazione blu "Cerca utente", niente oscuramento della pagina, la lente diventa blu con una X; prima era una finestra centrata sulla pagina oscurata). Su mobile la lente ha la stessa misura della campanella e apre un pannello a tendina sotto la barra, come notifiche e menu: la lente diventa una X e aprire uno dei tre chiude gli altri.
+- Tolto il contorno blu che su mobile compariva attorno a campi, pulsanti e link selezionati (regola globale in `globals.css`); nella ricerca utente la voce scelta da tastiera ha lo sfondo più chiaro invece dell'anello.
+
+### Ricerca utente e scheda utente (admin/gestore)
+
+- **Cerca utente** da qualsiasi pagina: lente nella barra in alto (mobile accanto alla campanella, desktop a destra del percorso; scorciatoia Ctrl/⌘+K). Cerca per nome, email, telefono (anche senza spazi) o codice fiscale; frecce e Invio aprono la scheda. Visibile solo ad admin e gestore.
+- **Scheda utente a tab** (`/dashboard/admin/users/[id]`): riepilogo numerico cliccabile (prenotazioni, in programma, questo mese, lezioni, corsi, ultima attività: ogni riquadro apre la tab o la vista collegata, l'ultima attività il dettaglio della prenotazione) e tab Profilo, Prenotazioni, Corsi, Tornei e Arena, Video. La tab resta nell'URL (`?tab=`, `&vista=`), così tornando da un dettaglio si riapre la stessa. Le tab hanno lo stile di quelle del dettaglio torneo (barra a tutta larghezza con pillola scorrevole, componente condiviso `components/ui/SegmentedTabs`, usato anche per i filtri In programma / Storico / Annullate); con la sola tab Profilo la barra non compare. Un filtro prenotazioni vuoto non si apre più per primo: si apre il primo con prenotazioni.
+- **Prenotazioni dell'utente**: quelle fatte da lui, quelle in cui è partecipante e, per i maestri, le lezioni che tiene; divise in In programma / Storico / Annullate, 20 alla volta con "Mostra altre". Sotto i filtri, in ogni vista, una ricerca per nome (prenotante, partecipanti, maestro), campo, tipo o data, dentro la vista aperta. Ogni voce apre il dettaglio esistente. Per gli atleti, "Nuova Prenotazione" apre il form con l'atleta già selezionato (`/dashboard/admin/bookings/new?user=<id>`).
+- **Corsi** con presenze, assenze, prossima lezione e quota (apre la vista partecipante); **tornei**, statistiche e sfide **Arena**; **video** assegnati.
+- Codice condiviso: card prenotazione `components/bookings/BookingListCard` e riga utente `components/users/UserListRow` (ora usate anche dalla lista prenotazioni e dalla lista utenti, che cerca anche per telefono), stato prenotazione in `src/lib/bookings/bookingStatus.ts`, unione degli slot consecutivi in `src/lib/bookings/mergeConsecutiveBookings.ts`, etichetta stato sfida `getChallengeStatusLabel`. Dalla pagina profilo tolti i conteggi calcolati e mai mostrati; l'avviso "utente non trovato" è nel blu del brand. Nessuna nuova API né migrazione.
+
 ### Telefono obbligatorio in registrazione
 
 - Chi si registra con codice invito deve indicare un numero di telefono valido (controllo nel form e in `POST /api/auth/signup`). Obbligatorio anche per gli utenti creati dal pannello admin (`POST /api/admin/users`).

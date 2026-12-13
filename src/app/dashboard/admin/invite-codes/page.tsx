@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import {
@@ -88,10 +89,10 @@ export default function InviteCodesPage() {
   }
 
   const roleConfig: Record<string, { label: string; bg: string; Icon: React.ElementType }> = {
-    admin: { label: 'Admin', bg: '#023047', Icon: Crown },
-    gestore: { label: 'Gestore', bg: '#023047', Icon: Home },
-    maestro: { label: 'Maestro', bg: '#05384c', Icon: Dumbbell },
-    atleta: { label: 'Atleta', bg: 'var(--secondary)', Icon: User },
+    admin: { label: ROLE_LABELS.admin, bg: '#023047', Icon: Crown },
+    gestore: { label: ROLE_LABELS.gestore, bg: '#023047', Icon: Home },
+    maestro: { label: ROLE_LABELS.maestro, bg: '#05384c', Icon: Dumbbell },
+    atleta: { label: ROLE_LABELS.atleta, bg: 'var(--secondary)', Icon: User },
   };
 
   // Helper per verificare se un codice è ancora valido

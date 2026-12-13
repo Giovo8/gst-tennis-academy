@@ -26,6 +26,8 @@ import {
   parseBlockReason,
 } from '@/lib/courts/blocks';
 import { getBlockStyle, getBlockTitle } from '@/lib/courts/blockDisplay';
+import { getInitials } from '@/lib/utils';
+import { getOccupiedSlotLabel } from '@/lib/bookings/bookingStatus';
 import { formatDateInputLabel, parseDateInput, toInputDateValue } from '@/lib/utils/dateInput';
 
 const iso = (dates: Date[]) => dates.map((d) => d.toISOString().split('T')[0]);
@@ -56,6 +58,30 @@ describe('calendario corsi', () => {
       '2026-03-09',
       '2026-03-11',
     ]);
+  });
+
+  it("ora italiana: dopo il passaggio all'ora legale date e giorni restano allineati", () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'Europe/Rome';
+    try {
+      const dates = computeLessonDates({
+        start_date: '2026-03-23',
+        end_date: '2026-04-03',
+        schedule_days: ['lun', 'mer', 'ven'],
+        cancelled_dates: ['2026-04-01'],
+        extra_dates: [],
+      });
+      // 29/03/2026 è domenica (cambio d'ora): lun 30/03 e ven 03/04, mer 01/04 annullato
+      expect(iso(dates)).toEqual([
+        '2026-03-23',
+        '2026-03-25',
+        '2026-03-27',
+        '2026-03-30',
+        '2026-04-03',
+      ]);
+    } finally {
+      process.env.TZ = previousTz;
+    }
   });
 
   it('senza giorni o date non produce lezioni', () => {
@@ -256,5 +282,24 @@ describe('blocchi campo', () => {
     expect(formatDateInputLabel('2026-03-02')).toBe('02/03/2026');
     expect(formatDateInputLabel('')).toBe('gg/mm/aaaa');
     expect(toInputDateValue(parseDateInput('2026-03-02T00:00:00')!)).toBe('2026-03-02');
+  });
+});
+
+describe('iniziali e etichette condivise', () => {
+  it('getInitials: massimo due lettere, spazi multipli e ripiego', () => {
+    expect(getInitials('Mario Rossi')).toBe('MR');
+    expect(getInitials('mario  rossi')).toBe('MR');
+    expect(getInitials('Anna Maria Bianchi')).toBe('AM');
+    expect(getInitials(' ')).toBe('');
+    expect(getInitials(null, 'U')).toBe('U');
+  });
+
+  it('getOccupiedSlotLabel: etichetta estesa del tipo', () => {
+    expect(getOccupiedSlotLabel({ type: 'campo', isBlock: true })).toBe('Blocco Campo');
+    expect(getOccupiedSlotLabel({ type: 'lezione_privata' })).toBe('Lezione Privata');
+    expect(getOccupiedSlotLabel({ type: 'lezione_gruppo' })).toBe('Lezione Gruppo');
+    expect(getOccupiedSlotLabel({ type: 'arena' })).toBe('Match Arena');
+    expect(getOccupiedSlotLabel({ type: 'campo' })).toBe('Prenotazione Campo');
+    expect(getOccupiedSlotLabel({ type: 'torneo' })).toBe('Prenotazione Campo');
   });
 });

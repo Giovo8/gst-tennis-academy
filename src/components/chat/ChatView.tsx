@@ -13,6 +13,7 @@ import { createNotification } from '@/lib/notifications/createNotification';
 import { getMessageNotificationLink } from '@/lib/notifications/links';
 import { CHAT_READ_EVENT } from '@/lib/hooks/useUnreadChat';
 import { SESSION_EXPIRED, toastError } from '@/lib/toast';
+import { getInitials } from '@/lib/utils';
 
 /**
  * Chat delle dashboard (atleta, maestro, admin): messaggi diretti
@@ -182,16 +183,6 @@ function withMessage(conv: Conversation, msg: Message, countAsUnread: boolean): 
 /** Testo della ricerca utenti senza i caratteri che rompono il filtro .or() di PostgREST. */
 function sanitizeSearch(term: string) {
   return term.replace(/[%,()*\\"]/g, ' ').trim();
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 }
 
 export default function ChatView() {

@@ -1,14 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trophy, RefreshCw, Target, Calendar } from 'lucide-react';
+import { RefreshCw, Target } from 'lucide-react';
 import BracketMatchCard from './BracketMatchCard';
 import { countSetsWon, type PlayerNum, type SetScore } from '@/lib/tournaments/tennisScore';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast';
 import Avatar from '@/components/ui/Avatar';
+import SegmentedTabs, { type SegmentedTab } from '@/components/ui/SegmentedTabs';
 
 type TabType = 'participants' | 'standings' | 'matches';
+
+const GROUP_TABS: SegmentedTab<TabType>[] = [
+  { key: 'standings', label: 'Classifica' },
+  { key: 'matches', label: 'Calendario' },
+];
 
 interface Participant {
   id: string;
@@ -296,7 +302,7 @@ export default function GroupStageView({
   return (
     <div className="space-y-6">
       {/* Selezione Girone */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="space-y-3 mb-4">
         <div className="flex gap-2 overflow-x-auto">
           {groups.map((group) => (
             <button
@@ -312,30 +318,7 @@ export default function GroupStageView({
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setActiveTab('standings')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-all ${
-              activeTab === 'standings'
-                ? 'border border-secondary bg-secondary text-white'
-                : 'border border-black/10 bg-white text-secondary/70 hover:text-secondary hover:border-secondary'
-            }`}
-          >
-            <Trophy className="h-4 w-4" />
-            <span className="text-sm font-medium">Classifica</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('matches')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-all ${
-              activeTab === 'matches'
-                ? 'border border-secondary bg-secondary text-white'
-                : 'border border-black/10 bg-white text-secondary/70 hover:text-secondary hover:border-secondary'
-            }`}
-          >
-            <Calendar className="h-4 w-4" />
-            <span className="text-sm font-medium">Calendario</span>
-          </button>
-        </div>
+        <SegmentedTabs<TabType> tabs={GROUP_TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
       {activeTab === 'participants' && (

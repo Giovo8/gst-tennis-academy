@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
@@ -29,10 +30,25 @@ const roleConfig: Record<
   string,
   { label: string; bgColor: string; borderLeftColor: string; Icon: React.ElementType }
 > = {
-  admin: { label: 'Admin', bgColor: '#023047', borderLeftColor: '#011a24', Icon: Crown },
-  gestore: { label: 'Gestore', bgColor: '#023047', borderLeftColor: '#011a24', Icon: Home },
-  maestro: { label: 'Maestro', bgColor: '#05384c', borderLeftColor: '#022431', Icon: Dumbbell },
-  atleta: { label: 'Atleta', bgColor: 'var(--secondary)', borderLeftColor: '#023047', Icon: User },
+  admin: { label: ROLE_LABELS.admin, bgColor: '#023047', borderLeftColor: '#011a24', Icon: Crown },
+  gestore: {
+    label: ROLE_LABELS.gestore,
+    bgColor: '#023047',
+    borderLeftColor: '#011a24',
+    Icon: Home,
+  },
+  maestro: {
+    label: ROLE_LABELS.maestro,
+    bgColor: '#05384c',
+    borderLeftColor: '#022431',
+    Icon: Dumbbell,
+  },
+  atleta: {
+    label: ROLE_LABELS.atleta,
+    bgColor: 'var(--secondary)',
+    borderLeftColor: '#023047',
+    Icon: User,
+  },
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

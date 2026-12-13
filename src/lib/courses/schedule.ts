@@ -85,10 +85,12 @@ export function computeLessonDates(
   const end = new Date(course.end_date);
   const result: Date[] = [];
   const cur = new Date(course.start_date);
+  // Le date "aaaa-mm-gg" valgono mezzanotte UTC: si avanza in UTC, altrimenti dopo il
+  // cambio dell'ora legale la data ISO slitta al giorno prima rispetto al giorno della settimana
   while (cur <= end) {
     const dateStr = cur.toISOString().split('T')[0];
-    if (allowed.has(cur.getDay()) && !cancelled.has(dateStr)) result.push(new Date(cur));
-    cur.setDate(cur.getDate() + 1);
+    if (allowed.has(cur.getUTCDay()) && !cancelled.has(dateStr)) result.push(new Date(cur));
+    cur.setUTCDate(cur.getUTCDate() + 1);
   }
   if (includeExtra) {
     for (const d of course.extra_dates ?? []) result.push(new Date(d));

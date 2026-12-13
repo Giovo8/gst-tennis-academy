@@ -1,150 +1,144 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { supabase } from '@/lib/supabase/client';
-import { toast } from 'sonner';
-import { toastError } from '@/lib/toast';
+import { Suspense, useEffect, useState } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, AlertCircle, User, Crown, Dumbbell, Home } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { toastError } from '@/lib/toast';
+import type { BookingScope } from '@/lib/bookings/bookingStatus';
+import { localDateStr } from '@/lib/courses/schedule';
+import {
+  EMPTY_COMPETITIONS,
+  computeBookingStats,
+  loadUserArena,
+  loadUserBookings,
+  loadUserCourses,
+  loadUserTournaments,
+  loadUserVideos,
+  type UserBooking,
+  type UserCourse,
+  type UserVideo,
+  type CompetitionsData,
+} from '@/lib/users/userActivity';
+import { useActivityData } from '@/components/users/profile/useActivityData';
+import SegmentedTabs from '@/components/ui/SegmentedTabs';
+import UserStatsRow from '@/components/users/profile/UserStatsRow';
+import UserInfoTab, { type UserProfile } from '@/components/users/profile/UserInfoTab';
+import UserBookingsTab from '@/components/users/profile/UserBookingsTab';
+import UserCoursesTab from '@/components/users/profile/UserCoursesTab';
+import UserCompetitionsTab from '@/components/users/profile/UserCompetitionsTab';
+import UserVideosTab from '@/components/users/profile/UserVideosTab';
 
-type UserProfile = {
-  id: string;
-  full_name: string | null;
-  email: string;
-  role: 'admin' | 'gestore' | 'maestro' | 'atleta';
-  phone: string | null;
-  date_of_birth: string | null;
-  bio: string | null;
-  avatar_url: string | null;
-  created_at: string;
-  metadata: {
-    birth_city?: string;
-    fiscal_code?: string;
-    address?: string;
-    city?: string;
-    province?: string;
-    postal_code?: string;
-    certificato_medico_url?: string;
-    certificato_medico_scadenza?: string;
-    tesserato?: string;
-    tesserato_scadenza?: string;
-    numero_tessera?: string;
-  } | null;
+const TABS = [
+  { key: 'profilo', label: 'Profilo' },
+  { key: 'prenotazioni', label: 'Prenotazioni' },
+  { key: 'corsi', label: 'Corsi' },
+  { key: 'competizioni', label: 'Tornei e Arena' },
+  { key: 'video', label: 'Video' },
+] as const;
+
+type TabValue = (typeof TABS)[number]['key'];
+
+type ExtraActivity = {
+  courses: UserCourse[];
+  competitions: CompetitionsData;
+  videos: UserVideo[];
 };
 
-type ArenaStats = {
-  level: string;
-  points: number;
-  wins: number;
-  losses: number;
-  total_matches: number;
+const EMPTY_EXTRA: ExtraActivity = { courses: [], competitions: EMPTY_COMPETITIONS, videos: [] };
+
+const BOOKING_SCOPES: BookingScope[] = ['attive', 'storico', 'annullate'];
+
+const ROLE_HEADER = {
+  admin: { icon: Crown, bgColor: '#023047' },
+  gestore: { icon: Home, bgColor: '#023047' },
+  maestro: { icon: Dumbbell, bgColor: '#05384c' },
+  atleta: { icon: User, bgColor: 'var(--secondary)' },
 };
 
 type UserProfilePageProps = {
   basePath?: string;
 };
 
-export default function UserProfilePage({ basePath = '/dashboard/admin' }: UserProfilePageProps) {
+function UserProfileContent({ basePath = '/dashboard/admin' }: UserProfilePageProps) {
   const params = useParams();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const userId = params.id as string;
 
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [arenaStats, setArenaStats] = useState<ArenaStats | null>(null);
-  const [deletingUser, setDeletingUser] = useState(false);
-  const [resettingPassword, setResettingPassword] = useState(false);
+  const [arenaLevel, setArenaLevel] = useState<string | null>(null);
+  const [bookings, setBookings] = useState<UserBooking[] | null>(null);
+  // Corsi, tornei/Arena e video: caricati subito per sapere quali tab mostrare
+  const extra = useActivityData<ExtraActivity>(
+    async () => {
+      const [courses, tournaments, arena, videos] = await Promise.all([
+        loadUserCourses(userId, localDateStr(new Date())),
+        loadUserTournaments(userId),
+        loadUserArena(userId),
+        loadUserVideos(userId),
+      ]);
+      return { courses, competitions: { tournaments, arena }, videos };
+    },
+    EMPTY_EXTRA,
+    userId,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Tab e vista prenotazioni nell'URL: tornando indietro da un dettaglio si riapre la stessa
+  const tabParam = searchParams.get('tab');
+  const tab: TabValue = TABS.some((t) => t.key === tabParam) ? (tabParam as TabValue) : 'profilo';
+  const scopeParam = searchParams.get('vista') as BookingScope | null;
+  const scope: BookingScope =
+    scopeParam && BOOKING_SCOPES.includes(scopeParam) ? scopeParam : 'attive';
+
+  // Le tab già aperte restano montate (nascoste) per non ricaricarle a ogni cambio
+  const [visitedTabs, setVisitedTabs] = useState<Set<TabValue>>(() => new Set([tab]));
+  if (!visitedTabs.has(tab)) setVisitedTabs(new Set(visitedTabs).add(tab));
+
+  const updateUrl = (next: { tab?: TabValue; vista?: BookingScope }) => {
+    const query = new URLSearchParams(searchParams.toString());
+    if (next.tab) query.set('tab', next.tab);
+    if (next.vista) query.set('vista', next.vista);
+    router.replace(`${pathname}?${query.toString()}`, { scroll: false });
+  };
+
   useEffect(() => {
-    if (userId) {
-      loadUserProfile();
-    }
-  }, [userId]);
+    if (!userId) return;
+    let cancelled = false;
 
-  async function loadUserProfile() {
-    try {
-      // Carica profilo utente
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
-
-      if (profileError) throw profileError;
-
-      setUser(profileData);
-      document.title = `${profileData.full_name || 'Utente'} | GST Tennis Academy`;
-
-      // Carica statistiche Arena
-      const { data: arenaData } = await supabase
-        .from('arena_stats')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
-
-      if (arenaData) {
-        setArenaStats(arenaData);
+    async function load() {
+      const [profileResult, arenaResult] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', userId).single(),
+        supabase.from('arena_stats').select('level').eq('user_id', userId).maybeSingle(),
+      ]);
+      if (cancelled) return;
+      if (profileResult.error || !profileResult.data) {
+        setError('Utente non trovato');
+      } else {
+        setUser(profileResult.data as UserProfile);
+        setArenaLevel(arenaResult.data?.level ?? null);
+        document.title = `${profileResult.data.full_name || 'Utente'} | GST Tennis Academy`;
       }
-
-      // Carica conteggio Prenotazioni Campo
-      const { count: campoCount } = await supabase
-        .from('bookings')
-        .select('id', { count: 'exact' })
-        .eq('user_id', userId)
-        .eq('type', 'campo');
-
-      if (campoCount !== null) {
-      }
-
-      // Carica conteggio Lezioni Private
-      const { count: lezioniCount } = await supabase
-        .from('bookings')
-        .select('id', { count: 'exact' })
-        .eq('user_id', userId)
-        .eq('type', 'lezione_privata');
-
-      if (lezioniCount !== null) {
-      }
-
-      // Video Lab - placeholder (table non ancora presente)
-
-      // Carica conteggio Tornei Completati
-      const { count: tournamentsCount } = await supabase
-        .from('tournament_participants')
-        .select('tournament_id', { count: 'exact' })
-        .eq('user_id', userId);
-
-      if (tournamentsCount !== null) {
-        // Filtriamo solo i tornei con status = 'Concluso'
-        const { data: completedTournaments } = await supabase
-          .from('tournament_participants')
-          .select('tournament_id, tournaments(status)')
-          .eq('user_id', userId);
-
-        if (completedTournaments) {
-        }
-      }
-    } catch (error) {
-      console.error('Error loading user:', error);
-      setError(error.message || 'Errore nel caricamento del profilo');
-    } finally {
       setLoading(false);
     }
-  }
 
-  const roleLabels = {
-    admin: { label: 'Admin', icon: Crown, bgColor: '#023047', borderLeftColor: '#011a24' },
-    gestore: { label: 'Gestore', icon: Home, bgColor: '#023047', borderLeftColor: '#011a24' },
-    maestro: { label: 'Maestro', icon: Dumbbell, bgColor: '#05384c', borderLeftColor: '#022431' },
-    atleta: {
-      label: 'Atleta',
-      icon: User,
-      bgColor: 'var(--secondary)',
-      borderLeftColor: '#023047',
-    },
-  };
+    void load();
+    loadUserBookings(userId)
+      .then((result) => {
+        if (!cancelled) setBookings(result);
+      })
+      .catch((err) => {
+        toastError(err, 'Prenotazioni non caricate');
+        if (!cancelled) setBookings([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   if (loading) {
     return (
@@ -156,25 +150,33 @@ export default function UserProfilePage({ basePath = '/dashboard/admin' }: UserP
 
   if (error || !user) {
     return (
-      <div className="space-y-6">
-        <div className="bg-red-50 rounded-xl p-4 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-semibold text-red-900">Errore</p>
-            <p className="text-sm text-red-700 mt-1">{error || 'Utente non trovato'}</p>
-          </div>
+      <div className="space-y-6 pt-3">
+        <div className="rounded-lg border border-black/10 bg-secondary/5 p-4 flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 text-secondary flex-shrink-0 mt-0.5" />
+          <p className="text-sm font-semibold text-secondary">{error || 'Utente non trovato'}</p>
         </div>
       </div>
     );
   }
 
-  const roleInfo = roleLabels[user.role];
-  const RoleIcon = roleInfo.icon;
-  const dateOfBirth = user.date_of_birth;
-  const formatOptionalDate = (value?: string | null) =>
-    value ? new Date(value).toLocaleDateString('it-IT') : '-';
-  const sectionCardClassName = 'bg-white rounded-lg border border-black/10 overflow-hidden h-full';
-  const sectionCardHeaderClassName = 'px-6 py-4 border-b border-black/10 bg-gray-50';
+  // Una tab senza dati non viene mostrata (finché non si sa, solo Profilo e quella aperta)
+  const arenaStats = extra?.competitions.arena.stats;
+  const hasData: Record<TabValue, boolean | null> = {
+    profilo: true,
+    prenotazioni: bookings ? bookings.length > 0 : null,
+    corsi: extra ? extra.courses.length > 0 : null,
+    competizioni: extra
+      ? extra.competitions.tournaments.length > 0 ||
+        extra.competitions.arena.challenges.length > 0 ||
+        (arenaStats?.total_matches ?? 0) > 0
+      : null,
+    video: extra ? extra.videos.length > 0 : null,
+  };
+  const visibleTabs = TABS.filter((t) => hasData[t.key] ?? t.key === tab);
+  const activeTab: TabValue = visibleTabs.some((t) => t.key === tab) ? tab : 'profilo';
+
+  const header = ROLE_HEADER[user.role];
+  const RoleIcon = header.icon;
 
   return (
     <div className="space-y-6 pt-3">
@@ -182,11 +184,9 @@ export default function UserProfilePage({ basePath = '/dashboard/admin' }: UserP
 
       <div
         className="rounded-lg border border-black/10 p-6"
-        style={{
-          backgroundColor: roleInfo.bgColor,
-        }}
+        style={{ backgroundColor: header.bgColor }}
       >
-        <div className="flex items-start gap-6">
+        <div className="flex items-center gap-6">
           <RoleIcon className="h-8 w-8 text-white flex-shrink-0" strokeWidth={2.5} />
           <div className="flex-1 min-w-0">
             <h2 className="text-2xl font-bold text-white truncate">
@@ -196,349 +196,70 @@ export default function UserProfilePage({ basePath = '/dashboard/admin' }: UserP
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:auto-rows-min lg:items-stretch">
-        <div className={`${sectionCardClassName} flex flex-col lg:col-start-2 lg:row-start-1`}>
-          <div className={sectionCardHeaderClassName}>
-            <h2 className="text-base sm:text-lg font-semibold text-secondary">Avatar</h2>
-          </div>
-          <div className="flex flex-1 p-6">
-            <div className="relative w-full rounded-xl bg-secondary/10 overflow-hidden flex-1 border border-black/10 lg:min-h-[360px]">
-              {user.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={user.full_name || 'Avatar'}
-                  className="block w-full h-auto object-cover lg:absolute lg:inset-0 lg:h-full lg:w-full"
-                />
-              ) : (
-                <div className="flex min-h-[260px] items-center justify-center lg:absolute lg:inset-0 lg:min-h-0">
-                  <User className="h-40 w-40 text-secondary" />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      <UserStatsRow
+        stats={bookings ? computeBookingStats(bookings) : null}
+        coursesCount={extra ? extra.courses.length : null}
+        onOpen={(target) => updateUrl(target)}
+      />
 
-        <div className={`${sectionCardClassName} lg:col-start-1 lg:row-start-1`}>
-          <div className={sectionCardHeaderClassName}>
-            <h2 className="text-base sm:text-lg font-semibold text-secondary">
-              Informazioni Utente
-            </h2>
-          </div>
-          <div className="px-6 py-6">
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Nome Completo
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{user.full_name || '-'}</p>
-                </div>
-              </div>
+      {visibleTabs.length > 1 && (
+        <SegmentedTabs
+          tabs={visibleTabs}
+          activeTab={activeTab}
+          onChange={(next) => updateUrl({ tab: next })}
+        />
+      )}
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Data di Nascita
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{formatOptionalDate(dateOfBirth)}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Citta di Nascita
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{user.metadata?.birth_city || '-'}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Indirizzo
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{user.metadata?.address || '-'}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Citta / Provincia / CAP
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">
-                    {[user.metadata?.city, user.metadata?.province, user.metadata?.postal_code]
-                      .filter(Boolean)
-                      .join(', ') || '-'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Codice Fiscale
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold font-mono">
-                    {user.metadata?.fiscal_code || '-'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Telefono
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{user.phone || '-'}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Email
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold break-all">{user.email}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className={`${sectionCardClassName} lg:col-start-1 lg:row-start-2`}>
-          <div className={sectionCardHeaderClassName}>
-            <h2 className="text-base sm:text-lg font-semibold text-secondary">
-              Informazioni Account
-            </h2>
-          </div>
-          <div className="px-6 py-6">
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Data Registrazione
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">
-                    {new Date(user.created_at).toLocaleDateString('it-IT', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  ID Utente
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold break-all">{user.id}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Ruolo
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{roleInfo.label}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Rank Arena
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{arenaStats?.level || '-'}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className={`${sectionCardClassName} lg:col-start-2 lg:row-start-2`}>
-          <div className={sectionCardHeaderClassName}>
-            <h2 className="text-base sm:text-lg font-semibold text-secondary">
-              Informazioni Corsi
-            </h2>
-          </div>
-          <div className="px-6 py-6">
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Certificato Medico
-                </label>
-                <div className="flex-1">
-                  {user.metadata?.certificato_medico_url ? (
-                    <a
-                      href={user.metadata.certificato_medico_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center h-12 px-4 text-sm font-medium text-white bg-secondary rounded-lg hover:bg-secondary/90 transition-all"
-                    >
-                      Visualizza PDF
-                    </a>
-                  ) : (
-                    <p className="text-secondary font-semibold">-</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Scadenza Certificato
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">
-                    {formatOptionalDate(user.metadata?.certificato_medico_scadenza)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Tesserato
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">{user.metadata?.tesserato || '-'}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8 pb-6 border-b border-gray-200">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Numero Tessera
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">
-                    {user.metadata?.numero_tessera || '-'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
-                <label className="sm:w-48 text-sm text-secondary font-medium flex-shrink-0">
-                  Scadenza Tesseramento
-                </label>
-                <div className="flex-1">
-                  <p className="text-secondary font-semibold">
-                    {formatOptionalDate(user.metadata?.tesserato_scadenza)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className={activeTab === 'profilo' ? '' : 'hidden'}>
+        <UserInfoTab user={user} arenaLevel={arenaLevel} basePath={basePath} />
       </div>
-
-      {user.bio && user.bio.trim() ? (
-        <div className={sectionCardClassName}>
-          <div className={sectionCardHeaderClassName}>
-            <h2 className="text-base sm:text-lg font-semibold text-secondary">Note</h2>
-          </div>
-          <div className="px-6 py-6">
-            <p className="text-secondary whitespace-pre-wrap">{user.bio}</p>
-          </div>
+      {hasData[activeTab] === null ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className="h-8 w-8 animate-spin text-secondary" />
         </div>
       ) : null}
-
-      {/* Bottone Modifica */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Link
-          href={`${basePath}/users/modifica?id=${userId}`}
-          className="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-6 py-3 text-white bg-secondary rounded-lg hover:bg-secondary/90 transition-all font-medium"
-        >
-          Modifica Profilo
-        </Link>
-        <button
-          onClick={async () => {
-            if (
-              !confirm(
-                `Sei sicuro di voler resettare la password di ${user.full_name || user.email}?`,
-              )
-            )
-              return;
-            setResettingPassword(true);
-            try {
-              const {
-                data: { session },
-              } = await supabase.auth.getSession();
-
-              if (!session?.access_token) {
-                throw new Error('Sessione scaduta, accedi di nuovo');
-              }
-
-              const response = await fetch('/api/admin/users/reset-password', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${session.access_token}`,
-                },
-                body: JSON.stringify({ email: user.email }),
-              });
-
-              const data = await response.json();
-              if (!response.ok)
-                throw new Error(data.error || "Impossibile inviare l'email di reset.");
-              toast.success('Email di reset inviata');
-            } catch (err) {
-              toastError(err, 'Invio non riuscito');
-            } finally {
-              setResettingPassword(false);
-            }
-          }}
-          disabled={resettingPassword}
-          className="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-6 py-3 text-white bg-[#023b52] rounded-lg hover:bg-[#023b52]/90 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {resettingPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Resetta Password
-        </button>
-        <button
-          onClick={async () => {
-            if (
-              !confirm(
-                `Sei sicuro di voler eliminare il profilo di ${
-                  user.full_name || user.email
-                }? Questa azione è irreversibile.`,
-              )
-            )
-              return;
-            setDeletingUser(true);
-            try {
-              // Via API: elimina anche l'account Auth, non solo il profilo
-              const {
-                data: { session },
-              } = await supabase.auth.getSession();
-              if (!session?.access_token) throw new Error('Sessione scaduta, accedi di nuovo');
-
-              const response = await fetch(
-                `/api/admin/users?userId=${encodeURIComponent(userId)}`,
-                {
-                  method: 'DELETE',
-                  headers: { Authorization: `Bearer ${session.access_token}` },
-                },
-              );
-              if (!response.ok) {
-                const data = await response.json().catch(() => null);
-                throw new Error(data?.error || 'Eliminazione non riuscita');
-              }
-              toast.success('Utente eliminato');
-              router.push(`${basePath}/users`);
-            } catch (err) {
-              toastError(err, 'Eliminazione non riuscita');
-              setDeletingUser(false);
-            }
-          }}
-          disabled={deletingUser}
-          className="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-6 py-3 text-white bg-[#022431] rounded-lg hover:bg-[#022431]/90 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {deletingUser ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Elimina
-        </button>
-      </div>
+      {visitedTabs.has('prenotazioni') && hasData.prenotazioni ? (
+        <div className={activeTab === 'prenotazioni' ? '' : 'hidden'}>
+          <UserBookingsTab
+            userId={userId}
+            bookings={bookings}
+            scope={scope}
+            onScopeChange={(vista) => updateUrl({ vista })}
+            canCreateBooking={user.role === 'atleta'}
+          />
+        </div>
+      ) : null}
+      {visitedTabs.has('corsi') && extra ? (
+        <div className={activeTab === 'corsi' ? '' : 'hidden'}>
+          <UserCoursesTab userId={userId} courses={extra.courses} />
+        </div>
+      ) : null}
+      {visitedTabs.has('competizioni') && extra ? (
+        <div className={activeTab === 'competizioni' ? '' : 'hidden'}>
+          <UserCompetitionsTab userId={userId} data={extra.competitions} />
+        </div>
+      ) : null}
+      {visitedTabs.has('video') && extra ? (
+        <div className={activeTab === 'video' ? '' : 'hidden'}>
+          <UserVideosTab videos={extra.videos} />
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+export default function UserProfilePage(props: UserProfilePageProps) {
+  const { id } = useParams();
+  // key: aprendo un altro utente dalla ricerca lo stato riparte da zero
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-secondary" />
+        </div>
+      }
+    >
+      <UserProfileContent key={String(id)} {...props} />
+    </Suspense>
   );
 }

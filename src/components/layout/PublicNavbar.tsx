@@ -127,10 +127,10 @@ export default function PublicNavbar({ home = false, flush = false }: PublicNavb
 
             <Link
               href={getDashboardLink()}
-              className={`group relative overflow-hidden ml-auto inline-flex items-center justify-center rounded-lg text-[15px] font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 ${
+              className={`group relative overflow-hidden ml-auto inline-flex items-center justify-center rounded-lg text-[15px] font-bold transition-all duration-200 focus-visible:outline-none ${
                 home
-                  ? '!h-9 !min-h-0 px-4 !py-0 text-secondary bg-white shadow-md shadow-black/30 ring-1 ring-white/60 hover:bg-sky-50 hover:shadow-lg hover:shadow-black/40 hover:ring-4 hover:ring-white/35 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-secondary'
-                  : 'px-4 py-2 text-white bg-secondary shadow-md shadow-secondary/30 hover:bg-secondary/85 hover:shadow-lg hover:shadow-secondary/40 hover:ring-4 hover:ring-secondary/25 focus-visible:ring-secondary focus-visible:ring-offset-2'
+                  ? '!h-9 !min-h-0 px-4 !py-0 text-secondary bg-white shadow-md shadow-black/30 ring-1 ring-white/60 hover:bg-sky-50 hover:shadow-lg hover:shadow-black/40 hover:ring-4 hover:ring-white/35'
+                  : 'px-4 py-2 text-white bg-secondary shadow-md shadow-secondary/30 hover:bg-secondary/85 hover:shadow-lg hover:shadow-secondary/40 hover:ring-4 hover:ring-secondary/25'
               }`}
             >
               {/* Riflesso lucido che attraversa il pulsante all'hover */}

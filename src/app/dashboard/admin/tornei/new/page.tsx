@@ -439,7 +439,7 @@ export default function NewTournamentPage() {
                     type="checkbox"
                     checked={formData.extras.includes('killer_point')}
                     onChange={() => toggleExtra('killer_point')}
-                    className="h-4 w-4 rounded border-gray-300 text-secondary focus:ring-secondary/40"
+                    className="h-4 w-4 rounded border-gray-300 text-secondary"
                   />
                   <span>Killer point</span>
                 </label>

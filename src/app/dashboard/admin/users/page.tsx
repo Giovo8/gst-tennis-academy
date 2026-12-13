@@ -1,15 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { supabase } from '@/lib/supabase/client';
 import {
   Users,
   Loader2,
   Search,
-  Crown,
-  GraduationCap,
-  Home,
-  UserCheck,
   Ticket,
   Plus,
   X,
@@ -17,6 +14,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import Link from 'next/link';
+import UserListRow from '@/components/users/UserListRow';
 
 type Profile = {
   id: string;
@@ -64,28 +62,17 @@ export default function UsersPage({ basePath = '/dashboard/admin' }: UsersPagePr
     }
   }
 
-  const roleBg: Record<Profile['role'], string> = {
-    admin: '#023047',
-    gestore: '#023047',
-    maestro: '#05384c',
-    atleta: 'var(--secondary)',
-  };
-
-  const roleLabels = {
-    admin: { label: 'Admin', icon: Crown },
-    gestore: { label: 'Gestore', icon: Home },
-    maestro: { label: 'Maestro', icon: GraduationCap },
-    atleta: { label: 'Atleta', icon: UserCheck },
-  };
-
   const roleOrder = { admin: 0, gestore: 1, maestro: 2, atleta: 3 };
 
+  const normalizedSearch = search.trim().toLowerCase();
+  const searchDigits = normalizedSearch.replace(/\D/g, '');
   const filteredUsers = users
     .filter((user) => {
       const matchesSearch =
-        !search ||
-        user.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-        user.email.toLowerCase().includes(search.toLowerCase());
+        !normalizedSearch ||
+        user.full_name?.toLowerCase().includes(normalizedSearch) ||
+        user.email.toLowerCase().includes(normalizedSearch) ||
+        (searchDigits.length >= 3 && !!user.phone?.replace(/\D/g, '').includes(searchDigits));
       const matchesRole = filterRole === 'all' || user.role === filterRole;
       return matchesSearch && matchesRole;
     })
@@ -118,7 +105,7 @@ export default function UsersPage({ basePath = '/dashboard/admin' }: UsersPagePr
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-secondary/40" />
           <input
             type="text"
-            placeholder="Cerca per nome, email..."
+            placeholder="Cerca per nome, email, telefono..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-11 w-full pl-10 pr-4 rounded-lg bg-white border border-black/10 text-secondary placeholder-secondary/40 focus:outline-none focus:ring-0 focus:border-black/10"
@@ -165,10 +152,10 @@ export default function UsersPage({ basePath = '/dashboard/admin' }: UsersPagePr
           <div className="flex flex-1 items-center gap-2">
             {[
               { value: 'all', label: 'Tutti' },
-              { value: 'admin', label: 'Admin' },
-              { value: 'gestore', label: 'Gestore' },
-              { value: 'maestro', label: 'Maestro' },
-              { value: 'atleta', label: 'Atleta' },
+              { value: 'admin', label: ROLE_LABELS.admin },
+              { value: 'gestore', label: ROLE_LABELS.gestore },
+              { value: 'maestro', label: ROLE_LABELS.maestro },
+              { value: 'atleta', label: ROLE_LABELS.atleta },
             ].map((option) => {
               const isSelected = filterRole === option.value;
               return (
@@ -245,62 +232,9 @@ export default function UsersPage({ basePath = '/dashboard/admin' }: UsersPagePr
         </div>
       ) : (
         <div className="space-y-2">
-          {filteredUsers.map((user) => {
-            const roleInfo = roleLabels[user.role];
-            const cardBg = roleBg[user.role];
-
-            return (
-              <div
-                key={user.id}
-                className="rounded-lg overflow-visible cursor-pointer hover:opacity-95 transition-opacity"
-                style={{ background: cardBg }}
-              >
-                <div
-                  className="flex items-center gap-4 py-3 px-3"
-                  onClick={() => {
-                    window.location.href = `${basePath}/users/${user.id}`;
-                  }}
-                >
-                  {/* Avatar */}
-                  <div className="flex-shrink-0 w-11 h-11 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center">
-                    {user.avatar_url ? (
-                      <img
-                        src={user.avatar_url}
-                        alt={user.full_name || 'Avatar'}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-sm font-bold text-white leading-none">
-                        {user.full_name
-                          ?.trim()
-                          .split(' ')
-                          .map((n) => n[0])
-                          .slice(0, 2)
-                          .join('')
-                          .toUpperCase() || 'U'}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-white text-sm truncate">
-                      {user.full_name || 'Nome non impostato'}
-                    </p>
-                    <p className="text-xs text-white/70 mt-0.5 truncate">
-                      {user.email}
-                      {user.phone ? ` · ${user.phone}` : ''}
-                    </p>
-                  </div>
-
-                  {/* Ruolo */}
-                  <span className="text-[10px] font-semibold text-white/70 flex-shrink-0 uppercase tracking-wide hidden sm:block">
-                    {roleInfo.label}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          {filteredUsers.map((user) => (
+            <UserListRow key={user.id} href={`${basePath}/users/${user.id}`} user={user} />
+          ))}
         </div>
       )}
     </div>

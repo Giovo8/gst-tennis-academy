@@ -25,6 +25,21 @@ function parseSets(score: string): [number, number][] {
     .map((m) => [Number(m[1]), Number(m[2])]);
 }
 
+const CHALLENGE_STATUS_LABELS: Record<string, string> = {
+  pending: 'Da Confermare',
+  accepted: 'Confermata',
+  declined: 'Rifiutata',
+  completed: 'Completata',
+  cancelled: 'Annullata',
+  counter_proposal: 'Controproposta',
+  awaiting_score: 'Attesa Punteggio',
+};
+
+/** Etichetta italiana dello stato di una sfida (`arena_challenges.status`). */
+export function getChallengeStatusLabel(status: string): string {
+  return CHALLENGE_STATUS_LABELS[status] || status;
+}
+
 export function getPlayerInitial(name?: string) {
   return name?.trim().charAt(0).toUpperCase() || 'U';
 }

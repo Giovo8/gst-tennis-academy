@@ -11,6 +11,7 @@ import { isBookableCoachProfile } from '@/lib/roles';
 import SearchableSelect from '@/components/bookings/SearchableSelect';
 import AthletesSelector from '@/components/bookings/AthletesSelector';
 import { useDragScroll } from '@/components/admin/hooks/useDragScroll';
+import { getInitials } from '@/lib/utils';
 
 interface AthleteProfile {
   id: string;
@@ -415,27 +416,23 @@ export default function ModificaLezionePage() {
       );
       for (const a of addedExtras) {
         if (a.isRegistered && a.userId) {
-          const { error: insErr } = await supabase
-            .from('lesson_attendance')
-            .insert({
-              course_id: courseId,
-              lesson_date: dateParam,
-              user_id: a.userId,
-              guest_name: null,
-              present: false,
-            });
+          const { error: insErr } = await supabase.from('lesson_attendance').insert({
+            course_id: courseId,
+            lesson_date: dateParam,
+            user_id: a.userId,
+            guest_name: null,
+            present: false,
+          });
           if (insErr && insErr.code !== '23505')
             throw new Error("Errore nell'aggiunta partecipante: " + insErr.message);
         } else if (!a.isRegistered && a.fullName.trim()) {
-          const { error: insErr } = await supabase
-            .from('lesson_attendance')
-            .insert({
-              course_id: courseId,
-              lesson_date: dateParam,
-              user_id: null,
-              guest_name: a.fullName.trim(),
-              present: false,
-            });
+          const { error: insErr } = await supabase.from('lesson_attendance').insert({
+            course_id: courseId,
+            lesson_date: dateParam,
+            user_id: null,
+            guest_name: a.fullName.trim(),
+            present: false,
+          });
           if (insErr && insErr.code !== '23505')
             throw new Error("Errore nell'aggiunta partecipante: " + insErr.message);
         }
@@ -595,13 +592,7 @@ export default function ModificaLezionePage() {
           )}
           {/* Course participants — non removibili */}
           {courseParticipants.map((p) => {
-            const initials = p.full_name
-              .trim()
-              .split(' ')
-              .map((n) => n[0])
-              .slice(0, 2)
-              .join('')
-              .toUpperCase();
+            const initials = getInitials(p.full_name);
             return (
               <div
                 key={p.id ?? `guest:${p.full_name}`}
@@ -620,13 +611,7 @@ export default function ModificaLezionePage() {
           })}
           {/* Extra participants — removibili */}
           {extraParticipants.map((p, i) => {
-            const initials = p.fullName
-              .trim()
-              .split(' ')
-              .map((n) => n[0])
-              .slice(0, 2)
-              .join('')
-              .toUpperCase();
+            const initials = getInitials(p.fullName);
             return (
               <div
                 key={p.userId ?? `guest:${p.fullName}`}

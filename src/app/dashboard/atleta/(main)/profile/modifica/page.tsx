@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
+import { getInitials } from '@/lib/utils';
 
 import { getSessionUser } from '@/lib/auth/clientSession';
 import {
@@ -92,11 +94,26 @@ export default function AthleteProfileEditPage({
   });
 
   const roleLabels = {
-    admin: { label: 'Admin', icon: Crown, bgColor: '#023047', borderLeftColor: '#011a24' },
-    gestore: { label: 'Gestore', icon: Home, bgColor: '#023047', borderLeftColor: '#011a24' },
-    maestro: { label: 'Maestro', icon: Dumbbell, bgColor: '#05384c', borderLeftColor: '#022431' },
+    admin: {
+      label: ROLE_LABELS.admin,
+      icon: Crown,
+      bgColor: '#023047',
+      borderLeftColor: '#011a24',
+    },
+    gestore: {
+      label: ROLE_LABELS.gestore,
+      icon: Home,
+      bgColor: '#023047',
+      borderLeftColor: '#011a24',
+    },
+    maestro: {
+      label: ROLE_LABELS.maestro,
+      icon: Dumbbell,
+      bgColor: '#05384c',
+      borderLeftColor: '#022431',
+    },
     atleta: {
-      label: 'Atleta',
+      label: ROLE_LABELS.atleta,
       icon: User,
       bgColor: 'var(--secondary)',
       borderLeftColor: '#023047',
@@ -541,18 +558,6 @@ export default function AthleteProfileEditPage({
     }
   }
 
-  function getInitials(name: string | null, email: string) {
-    if (name) {
-      return name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
-    }
-    return email.slice(0, 2).toUpperCase();
-  }
-
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
@@ -785,7 +790,7 @@ export default function AthleteProfileEditPage({
                   ) : (
                     <div className="flex min-h-[220px] items-center justify-center lg:absolute lg:inset-0 lg:min-h-0">
                       <span className="text-5xl font-bold text-secondary">
-                        {getInitials(user.full_name, user.email)}
+                        {getInitials(user.full_name, user.email.slice(0, 2).toUpperCase())}
                       </span>
                     </div>
                   )}

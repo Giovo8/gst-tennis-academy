@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useRef, ReactNode } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
-import { LogOut } from 'lucide-react';
+import { Home, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { MenuCloseIcon } from '@/components/ui/MenuCloseIcon';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
 import RotateDeviceHint from '@/components/dashboard/RotateDeviceHint';
+import UserSearchButton from '@/components/users/UserSearchButton';
 import { type UserRole } from '@/lib/roles';
 import { handleLogout } from '@/lib/auth/logout';
 
@@ -20,6 +21,29 @@ export interface NavItem {
   dot?: boolean;
   children?: NavItem[];
   separatorAfter?: boolean;
+}
+
+// Barra laterale ridotta (solo icone): preferenza salvata nel browser.
+// Sul server (e al primo render) è sempre espansa.
+const SIDEBAR_COLLAPSED_KEY = 'gst-sidebar-collapsed';
+const sidebarListeners = new Set<() => void>();
+
+function subscribeSidebar(listener: () => void) {
+  sidebarListeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    sidebarListeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+// Storage non disponibile (es. alcune navigazioni private): menu espanso, senza errori
+function getSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 interface DashboardShellProps {
@@ -51,15 +75,28 @@ export default function DashboardShell({
       ? `/dashboard/admin/users/${userId}`
       : '/dashboard/admin/users'
     : `/dashboard/${role}/profile`;
+  const dashboardHref = isStaff ? '/dashboard/admin' : `/dashboard/${role}`;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileNotificationsOpen, setMobileNotificationsOpen] = useState(false);
   const [notifCloseSignal, setNotifCloseSignal] = useState(0);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchCloseSignal, setSearchCloseSignal] = useState(0);
   const lockedScrollYRef = useRef(0);
-  const sidebarCollapsed = false;
+  const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, getSidebarCollapsed, () => false);
+
+  const toggleSidebar = () => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? '0' : '1');
+    } catch {
+      return;
+    }
+    sidebarListeners.forEach((listener) => listener());
+  };
 
   useEffect(() => {
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024;
-    const shouldLockScroll = isMobileViewport && (mobileOpen || mobileNotificationsOpen);
+    const shouldLockScroll =
+      isMobileViewport && (mobileOpen || mobileNotificationsOpen || mobileSearchOpen);
 
     if (!shouldLockScroll) {
       return;
@@ -96,7 +133,7 @@ export default function DashboardShell({
       document.body.style.width = previousBodyWidth;
       window.scrollTo(0, lockedScrollYRef.current);
     };
-  }, [mobileOpen, mobileNotificationsOpen]);
+  }, [mobileOpen, mobileNotificationsOpen, mobileSearchOpen]);
 
   const isActive = (href: string) => {
     // Dashboard principale - deve essere esattamente uguale
@@ -258,12 +295,13 @@ export default function DashboardShell({
     <div className="min-h-dvh bg-white">
       <RotateDeviceHint />
       {/* Top Navbar - solo mobile */}
-      <header className="lg:hidden fixed top-4 left-6 right-6 z-[110] bg-secondary border border-black/10 rounded-lg shadow-lg [transform:translateZ(0)]">
+      <header className="lg:hidden fixed top-4 left-6 right-6 z-[110] bg-[#023047] border border-black/10 rounded-lg shadow-lg [transform:translateZ(0)]">
         <div className="h-16 relative flex items-center px-4">
           <button
             onClick={() => {
               setMobileOpen(!mobileOpen);
               setNotifCloseSignal((s) => s + 1);
+              setSearchCloseSignal((s) => s + 1);
             }}
             className="flex items-center justify-center w-10 h-10 rounded-lg transition-colors focus:outline-none text-white hover:bg-white/15"
             aria-label="Apri menu"
@@ -274,7 +312,10 @@ export default function DashboardShell({
             href="/"
             aria-label="Home"
             className="absolute left-1/2 -translate-x-1/2"
-            onClick={() => setNotifCloseSignal((s) => s + 1)}
+            onClick={() => {
+              setNotifCloseSignal((s) => s + 1);
+              setSearchCloseSignal((s) => s + 1);
+            }}
           >
             <Image
               src="/images/logo-tennis-96.png"
@@ -285,12 +326,30 @@ export default function DashboardShell({
               className="h-10 w-10 object-contain"
             />
           </Link>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            {isStaff ? (
+              <UserSearchButton
+                mobilePanel
+                iconSize="h-6 w-6"
+                iconStrokeWidth={3}
+                className="w-10 h-10 text-white hover:bg-white/15"
+                closeSignal={searchCloseSignal}
+                onOpen={() => {
+                  setMobileOpen(false);
+                  setNotifCloseSignal((s) => s + 1);
+                }}
+                onOpenChange={setMobileSearchOpen}
+              />
+            ) : null}
             <NotificationsDropdown
               iconSize="h-6 w-6"
+              iconStrokeWidth={3}
               buttonSize="w-10 h-10"
               closeSignal={notifCloseSignal}
-              onOpen={() => setMobileOpen(false)}
+              onOpen={() => {
+                setMobileOpen(false);
+                setSearchCloseSignal((s) => s + 1);
+              }}
               onOpenChange={setMobileNotificationsOpen}
               showBorder={false}
               buttonClassName="!bg-transparent !text-white hover:!bg-white/15"
@@ -315,7 +374,7 @@ export default function DashboardShell({
             : 'opacity-0 -translate-y-3 pointer-events-none'
         }`}
       >
-        <div className="pl-5 pr-4 py-3 bg-secondary flex items-center flex-shrink-0">
+        <div className="pl-5 pr-4 py-3 bg-[#023047] flex items-center flex-shrink-0">
           <h3 className="font-semibold text-white">Area GST</h3>
         </div>
         <nav className="flex-1 overflow-y-auto py-2">
@@ -341,13 +400,13 @@ export default function DashboardShell({
                   }`}
                 >
                   <span
-                    className={`flex-shrink-0 [&>svg]:!h-4 [&>svg]:!w-4 ${
+                    className={`flex-shrink-0 [&>svg]:!h-4 [&>svg]:!w-4 [&>svg]:[stroke-width:2.5] ${
                       active ? 'text-white' : 'text-secondary/70 group-hover:text-white'
                     }`}
                   >
                     {item.icon}
                   </span>
-                  <span className="text-sm leading-5 font-medium flex-1">{item.label}</span>
+                  <span className="text-sm leading-5 font-semibold flex-1">{item.label}</span>
                   {item.badge && item.badge > 0 && (
                     <span
                       className={`px-1.5 py-0.5 text-xs font-bold rounded ${
@@ -375,7 +434,7 @@ export default function DashboardShell({
           })}
         </nav>
         <div className="p-3">
-          <div className="flex items-center gap-1.5 rounded-xl bg-secondary p-1.5 shadow-sm">
+          <div className="flex items-center gap-1.5 rounded-xl bg-[#023047] p-1.5 shadow-sm">
             <Link
               href={profileHref}
               onClick={() => setMobileOpen(false)}
@@ -404,7 +463,7 @@ export default function DashboardShell({
               className="flex h-9 w-9 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/10"
               aria-label="Esci"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut strokeWidth={2.5} className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -418,12 +477,18 @@ export default function DashboardShell({
             sidebarCollapsed ? 'w-16' : 'w-56'
           }`}
         >
-          {/* Logo */}
-          <div className="flex items-center justify-center gap-2 h-20 border-b border-black/10 flex-shrink-0 px-4">
+          {/* Intestazione */}
+          <div
+            className={`flex items-center h-20 border-b border-black/10 flex-shrink-0 px-2 ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
+          >
             <Link
-              href="/"
-              aria-label="Home"
-              className="rounded-lg hover:opacity-80 transition-opacity flex items-center gap-2 min-w-0"
+              href={dashboardHref}
+              aria-label="Dashboard"
+              className={`flex items-center gap-2 min-w-0 rounded-lg bg-[#023047] h-12 shadow-sm hover:bg-[#023047]/90 ${
+                sidebarCollapsed ? 'px-3' : 'w-full px-3'
+              }`}
             >
               <Image
                 src="/images/logo-tennis-96.png"
@@ -431,10 +496,10 @@ export default function DashboardShell({
                 width={48}
                 height={48}
                 unoptimized
-                className="h-10 w-10 object-contain flex-shrink-0"
+                className="h-6 w-6 object-contain flex-shrink-0"
               />
               {!sidebarCollapsed && (
-                <span className="text-2xl font-bold text-secondary truncate">Area GST</span>
+                <span className="text-2xl font-bold text-white truncate">Area GST</span>
               )}
             </Link>
           </div>
@@ -464,14 +529,14 @@ export default function DashboardShell({
                     }`}
                   >
                     <span
-                      className={`flex-shrink-0 ${
+                      className={`flex-shrink-0 [&>svg]:[stroke-width:2.5] ${
                         sidebarCollapsed ? '[&>svg]:!h-5 [&>svg]:!w-5' : '[&>svg]:!h-4 [&>svg]:!w-4'
                       } ${active ? 'text-white' : 'text-secondary/70 group-hover:text-white'}`}
                     >
                       {item.icon}
                     </span>
                     {!sidebarCollapsed && (
-                      <span className="text-sm leading-5 font-medium flex-1">{item.label}</span>
+                      <span className="text-sm leading-5 font-semibold flex-1">{item.label}</span>
                     )}
                     {!sidebarCollapsed && item.badge && item.badge > 0 && (
                       <span
@@ -499,64 +564,59 @@ export default function DashboardShell({
               );
             })}
           </nav>
-          {/* Footer */}
-          <div className="pt-2 pb-3 flex-shrink-0">
-            <div>
-              {/* Profilo */}
+          <div className="flex-shrink-0 pb-3">
+            <div className="mb-2 border-t border-black/10" />
+            <Link
+              href="/"
+              title={sidebarCollapsed ? 'Home' : undefined}
+              className={`group flex h-9 items-center gap-2.5 mx-2 my-1 px-3 rounded-lg text-gray-700 hover:bg-secondary hover:text-white ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
+            >
+              <Home
+                strokeWidth={2.5}
+                className={`flex-shrink-0 text-secondary/70 group-hover:text-white ${
+                  sidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4'
+                }`}
+              />
+              {!sidebarCollapsed && <span className="text-sm leading-5 font-semibold">Home</span>}
+            </Link>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title={sidebarCollapsed ? 'Espandi menu' : undefined}
+              aria-label={sidebarCollapsed ? 'Espandi menu' : 'Riduci menu'}
+              className={`group flex h-9 w-[calc(100%-1rem)] items-center gap-2.5 mx-2 my-1 px-3 rounded-lg text-gray-700 hover:bg-secondary hover:text-white ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
+            >
               {sidebarCollapsed ? (
-                <Link
-                  href={profileHref}
-                  title={userName || 'Profilo'}
-                  className="group flex items-center justify-center w-9 h-9 mx-auto rounded-lg hover:bg-secondary"
-                >
-                  <div className="w-7 h-7 rounded-lg overflow-hidden bg-secondary text-white flex items-center justify-center text-xs font-semibold group-hover:bg-white group-hover:text-secondary">
-                    {userAvatar ? (
-                      <img
-                        src={userAvatar}
-                        alt={userName || 'User'}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span>{userName?.charAt(0)?.toUpperCase() || 'U'}</span>
-                    )}
-                  </div>
-                </Link>
+                <PanelLeftOpen
+                  strokeWidth={2.5}
+                  className="h-5 w-5 flex-shrink-0 text-secondary/70 group-hover:text-white"
+                />
               ) : (
-                <div className="relative flex items-center gap-2 mx-2">
-                  <Link
-                    href={profileHref}
-                    className="group flex items-center gap-2.5 px-3 py-2 flex-1 min-w-0 text-left"
-                    aria-label="Vai al profilo"
-                  >
-                    <div className="w-7 h-7 rounded-lg overflow-hidden bg-secondary text-white flex items-center justify-center text-xs font-semibold flex-shrink-0">
-                      {userAvatar ? (
-                        <img
-                          src={userAvatar}
-                          alt={userName || 'User'}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span>{userName?.charAt(0)?.toUpperCase() || 'U'}</span>
-                      )}
-                    </div>
-                    {userName && (
-                      <span className="text-sm font-semibold tracking-tight text-gray-700 truncate transition-colors group-hover:text-secondary">
-                        {userName}
-                      </span>
-                    )}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="flex items-center justify-center w-7 h-7 rounded-lg transition-colors border bg-white text-secondary border-black/10 hover:bg-secondary hover:text-white hover:border-black/20"
-                    aria-label="Esci"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </button>
-                  <NotificationsDropdown buttonSize="w-7 h-7" buttonRounded="rounded-lg" />
-                </div>
+                <PanelLeftClose
+                  strokeWidth={2.5}
+                  className="h-4 w-4 flex-shrink-0 text-secondary/70 group-hover:text-white"
+                />
               )}
-            </div>
+              {!sidebarCollapsed && (
+                <span className="text-sm leading-5 font-semibold">Riduci menu</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={sidebarCollapsed ? 'Esci' : undefined}
+              aria-label="Esci"
+              className={`group flex h-9 border border-[#023047] bg-[#023047] w-[calc(100%-1rem)] items-center gap-2.5 mx-2 mt-1 px-3 rounded-lg text-white hover:opacity-90 transition-opacity ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
+            >
+              <LogOut strokeWidth={2.5} className="h-4 w-4 flex-shrink-0" />
+              {!sidebarCollapsed && <span className="text-sm leading-5 font-semibold">Esci</span>}
+            </button>
           </div>
         </aside>
 
@@ -573,6 +633,45 @@ export default function DashboardShell({
                 </React.Fragment>
               ))}
             </h1>
+            <div className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-2">
+              {isStaff ? (
+                <UserSearchButton
+                  hotkey
+                  iconSize="h-6 w-6"
+                  iconStrokeWidth={3}
+                  className="w-12 h-12 border border-black/10 bg-white text-secondary hover:bg-secondary hover:text-white hover:border-secondary"
+                  openClassName="w-12 h-12 border border-secondary bg-secondary text-white"
+                />
+              ) : null}
+              <NotificationsDropdown
+                buttonSize="w-12 h-12"
+                iconSize="h-6 w-6"
+                iconStrokeWidth={3}
+                buttonRounded="rounded-lg"
+              />
+              <Link
+                href={profileHref}
+                aria-label="Vai al profilo"
+                className="flex h-12 items-center gap-2.5 rounded-lg bg-[#023047] pl-3.5 pr-2 shadow-sm hover:bg-[#023047]/90"
+              >
+                {userName && (
+                  <span className="font-(family-name:--font-urbanist) text-2xl font-bold text-white truncate max-w-60">
+                    {userName}
+                  </span>
+                )}
+                <div className="w-8 h-8 rounded-lg overflow-hidden bg-white text-secondary flex items-center justify-center text-base font-bold flex-shrink-0">
+                  {userAvatar ? (
+                    <img
+                      src={userAvatar}
+                      alt={userName || 'User'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{userName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                  )}
+                </div>
+              </Link>
+            </div>
           </div>
           <div className="pt-2 pb-6 lg:pt-3 lg:pb-8">
             <div className="dashboard-content max-w-[1400px] mx-auto px-6 lg:px-8 [&>h1:first-child]:lg:hidden [&>*>h1:first-child]:lg:hidden [&_p.breadcrumb]:hidden [&_p.breadcrumb+h1]:hidden">

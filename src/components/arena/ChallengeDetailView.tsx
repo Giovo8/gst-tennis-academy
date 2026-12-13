@@ -11,6 +11,7 @@ import {
   SCORE_PATTERN,
   buildScoreGrid,
   formatBookingDate,
+  getChallengeStatusLabel,
   getMatchFormatLabel,
   getMatchTypeLabel,
   getPlayerInitial,
@@ -184,19 +185,6 @@ export default function ChallengeDetailView({
     } finally {
       setLoading(false);
     }
-  }
-
-  function getStatusLabel(status: string): string {
-    const statusMap: Record<string, string> = {
-      pending: 'Da Confermare',
-      accepted: 'Confermata',
-      declined: 'Rifiutata',
-      completed: 'Completata',
-      cancelled: 'Annullata',
-      counter_proposal: 'Controproposta',
-      awaiting_score: 'Attesa Punteggio',
-    };
-    return statusMap[status] || status;
   }
 
   async function handleSaveScore() {
@@ -511,7 +499,9 @@ export default function ChallengeDetailView({
                 Stato
               </label>
               <div className="flex-1">
-                <p className="text-secondary font-semibold">{getStatusLabel(challenge.status)}</p>
+                <p className="text-secondary font-semibold">
+                  {getChallengeStatusLabel(challenge.status)}
+                </p>
               </div>
             </div>
             {challenge.winner_id && (

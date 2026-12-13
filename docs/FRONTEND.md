@@ -21,8 +21,11 @@ Convenzioni dell'interfaccia: organizzazione dei componenti, palette e stile, mo
   | `src/lib/courts/blocks.ts`           | Blocchi campo: tipi, testo del motivo, generazione dei blocchi          |
   | `src/lib/courts/blockDisplay.ts`     | Tipo, icona e colore di un blocco campo                                 |
   | `src/lib/utils/dateInput.ts`         | Date degli input (`aaaa-mm-gg`) nel fuso locale                         |
+  | `src/lib/bookings/bookingStatus.ts`  | Stato e tipo di una prenotazione (annullata, riuscita, etichette)       |
+  | `src/lib/roles.ts`                   | Controlli sul ruolo ed etichette (`ROLE_LABELS`)                        |
+  | `src/lib/utils.ts`                   | `cn()`, `getAvatarUrl()`, `getInitials()` (iniziali di un nome)         |
 
-- **Niente pagine copiate tra aree o tra "nuovo" e "modifica"**: la parte comune sta in un componente, la pagina tiene solo ciò che è suo (azioni, permessi). Esistono già `components/arena/ChallengeDetailView` (dettaglio sfida: le pagine admin e atleta passano solo i pulsanti), `components/courses/CourseParticipantView` (partecipante di un corso, iscritto o ospite, per admin e maestro), `components/courts/BlockFormFields` (campi dei form "crea" e "modifica" blocco) e i selettori di data in `components/ui/`: `DateCalendarPanel` (calendario a scomparsa sotto un campo), `DatePickerModal` (finestra con Oggi/Applica, limiti `disablePast` e `maxDate`) e `CalendarMonth`, la griglia del mese su cui si basano entrambi e il `DateNavigator` delle prenotazioni. Nessuna pagina disegna più il proprio calendario.
+- **Niente pagine copiate tra aree o tra "nuovo" e "modifica"**: la parte comune sta in un componente, la pagina tiene solo ciò che è suo (azioni, permessi). Esistono già `components/arena/ChallengeDetailView` (dettaglio sfida: le pagine admin e atleta passano solo i pulsanti), `components/courses/CourseParticipantView` (partecipante di un corso, iscritto o ospite, per admin e maestro), `components/courts/BlockFormFields` (campi dei form "crea" e "modifica" blocco) e i selettori di data in `components/ui/`: `DateCalendarPanel` (calendario a scomparsa sotto un campo), `DatePickerModal` (finestra con Oggi/Applica, limiti `disablePast` e `maxDate`) e `CalendarMonth`, la griglia del mese su cui si basano entrambi e il `DateNavigator` delle prenotazioni. Nessuna pagina disegna più il proprio calendario. Le tab di una pagina (dettaglio torneo, scheda utente) usano `components/ui/SegmentedTabs`: tab di larghezza uguale su sfondo blu, la tab attiva evidenziata da una pillola che scorre; con molte tab su mobile la barra scorre in orizzontale.
 
 - **Hook condivisi** in `src/lib/hooks/`:
 
@@ -107,7 +110,9 @@ In `src/components/ui/`:
 | `MenuCloseIcon`                                                                  | Icona hamburger ↔ X animata in CSS                               |
 | `AppToaster`                                                                     | Toaster `sonner` (in basso al centro), montato nel layout radice |
 
-In `src/components/dashboard/`: `DashboardShell` (sidebar, header, campanella), i layout di area, `NotificationsList`, `WeatherCard`, `UpcomingCommitmentsCard`, `AthleteBacheca`, `PageSkeleton` (caricamento delle pagine), `RotateDeviceHint` (invito a ruotare il telefono sulle viste larghe).
+In `src/components/users/`: `UserListRow` (riga utente delle liste), `UserSearchButton` / `UserSearchDialog` (ricerca rapida, solo staff: tendina sotto il tasto su desktop e pannello sotto la barra su mobile, entrambi come le notifiche) e in `profile/` le tab della scheda utente. In `src/components/bookings/`: `BookingListCard`, la riga prenotazione delle liste (lista admin e scheda utente).
+
+In `src/components/dashboard/`: `DashboardShell` (sidebar riducibile a sole icone, con preferenza in `localStorage`; header, campanella, ricerca utente per admin/gestore), i layout di area, `NotificationsList`, `WeatherCard`, `UpcomingCommitmentsCard`, `AthleteBacheca`, `PageSkeleton` (caricamento delle pagine), `RotateDeviceHint` (invito a ruotare il telefono sulle viste larghe).
 
 Convenzioni:
 
@@ -124,8 +129,9 @@ Convenzioni:
 - **Safe area**: `env(safe-area-inset-*)` applicato a `body`.
 - **Anti-zoom iOS**: `font-size: 16px` sugli input sotto i 768px.
 - **Date picker**: l'indicatore del calendario copre tutto l'input (tap affidabile su Android).
+- **Niente contorni di focus**: nessun outline o ring blu su campi, pulsanti e link selezionati (nemmeno su touch); una voce scelta da tastiera si evidenzia schiarendo lo sfondo (`brightness-125`).
 - Griglie a una o due colonne su mobile, multi-colonna su desktop; modali scrollabili.
-- HTML semantico, etichette ARIA sugli elementi interattivi, focus visibile, contrasto adeguato.
+- HTML semantico, etichette ARIA sugli elementi interattivi, contrasto adeguato.
 
 ## Sicurezza lato client
 

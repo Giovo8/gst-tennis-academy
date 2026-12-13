@@ -8,6 +8,7 @@ import { CalendarClock, Bell, UserPlus, GraduationCap, Shield } from 'lucide-rea
 import BookingsTimeline from '@/components/admin/BookingsTimeline';
 import { useTimelineData } from '@/components/admin/hooks/useTimelineData';
 import WeatherCard from '@/components/dashboard/WeatherCard';
+import { isCancelledBooking } from '@/lib/bookings/bookingStatus';
 
 interface TimelineBooking {
   id: string;
@@ -141,7 +142,7 @@ export default function AdminDashboard() {
   const now = new Date();
   const todayBookingsCount =
     timelineBookings.filter((b) => {
-      if (b.status === 'cancelled' || b.status === 'cancellation_requested') return false;
+      if (isCancelledBooking(b.status)) return false;
       const start = new Date(b.start_time);
       return (
         start.getFullYear() === now.getFullYear() &&

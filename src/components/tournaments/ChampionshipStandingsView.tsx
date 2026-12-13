@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Trophy, Calendar, RefreshCw, Users } from 'lucide-react';
 import BracketMatchCard from './BracketMatchCard';
 import {
@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast';
 import Avatar from '@/components/ui/Avatar';
+import ScrollPills, { pillClassName } from '@/components/ui/ScrollPills';
 
 interface Participant {
   id: string;
@@ -104,10 +105,6 @@ export default function ChampionshipStandingsView({
 
   const [loading, setLoading] = useState(() => !MATCHES_CACHE.has(tournamentId));
   const [generating, setGenerating] = useState(false);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const isDragging = useRef(false);
-  const dragStartX = useRef(0);
-  const scrollStartX = useRef(0);
 
   useEffect(() => {
     loadMatches();
@@ -528,36 +525,13 @@ export default function ChampionshipStandingsView({
         <div className="space-y-4">
           {/* Round selector and view toggle */}
           {rounds.length > 0 && (
-            <div
-              ref={tabsRef}
-              className="flex gap-2 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing select-none"
-              onMouseDown={(e) => {
-                isDragging.current = true;
-                dragStartX.current = e.clientX;
-                scrollStartX.current = tabsRef.current?.scrollLeft ?? 0;
-              }}
-              onMouseMove={(e) => {
-                if (!isDragging.current || !tabsRef.current) return;
-                tabsRef.current.scrollLeft =
-                  scrollStartX.current - (e.clientX - dragStartX.current);
-              }}
-              onMouseUp={() => {
-                isDragging.current = false;
-              }}
-              onMouseLeave={() => {
-                isDragging.current = false;
-              }}
-            >
+            <ScrollPills>
               <button
                 onClick={() => {
                   setSelectedRound(null);
                   setOnlyMine(false);
                 }}
-                className={`grow shrink-0 px-4 py-2 rounded-lg border text-sm font-semibold transition-colors ${
-                  selectedRound === null && !onlyMine
-                    ? 'border-[#023047] bg-[#023047] text-white'
-                    : 'border-secondary bg-secondary text-white hover:opacity-90'
-                }`}
+                className={pillClassName(selectedRound === null && !onlyMine)}
               >
                 Tutte
               </button>
@@ -569,11 +543,7 @@ export default function ChampionshipStandingsView({
                   }}
                   aria-label="Mostra solo le mie partite"
                   title="Mostra solo le mie partite"
-                  className={`grow shrink-0 px-4 py-2 rounded-lg border text-sm font-semibold transition-colors flex items-center justify-center ${
-                    onlyMine
-                      ? 'border-[#023047] bg-[#023047] text-white'
-                      : 'border-secondary bg-secondary text-white hover:opacity-90'
-                  }`}
+                  className={`${pillClassName(onlyMine)} flex items-center justify-center`}
                 >
                   <span className="inline-block h-2.5 w-2.5 rounded-full bg-white" />
                 </button>
@@ -585,16 +555,12 @@ export default function ChampionshipStandingsView({
                     setSelectedRound(round);
                     setOnlyMine(false);
                   }}
-                  className={`grow shrink-0 px-4 py-2 rounded-lg border text-sm font-semibold transition-colors ${
-                    selectedRound === round && !onlyMine
-                      ? 'border-[#023047] bg-[#023047] text-white'
-                      : 'border-secondary bg-secondary text-white hover:opacity-90'
-                  }`}
+                  className={pillClassName(selectedRound === round && !onlyMine)}
                 >
                   {round}
                 </button>
               ))}
-            </div>
+            </ScrollPills>
           )}
 
           {loading ? (

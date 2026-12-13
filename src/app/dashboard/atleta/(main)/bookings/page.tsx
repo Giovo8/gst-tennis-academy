@@ -1,30 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 
 import { getSessionUser } from '@/lib/auth/clientSession';
-import { createNotification } from '@/lib/notifications/createNotification';
+import BookingListCard from '@/components/bookings/BookingListCard';
 import {
-  TOURNAMENT_BOOKING_TYPE,
-  TOURNAMENT_BOOKING_BACKGROUND,
-} from '@/lib/bookings/tournamentBookings';
-import {
-  Calendar,
-  Plus,
-  Loader2,
-  XCircle,
-  Search,
-  ArrowUpDown,
-  SlidersHorizontal,
-  X,
-  MoreVertical,
-  Eye,
-} from 'lucide-react';
+  getBookingTypeLabel,
+  isCancelledBooking,
+  isSuccessfulBooking,
+} from '@/lib/bookings/bookingStatus';
+import { Calendar, Plus, Loader2, Search, ArrowUpDown, SlidersHorizontal, X } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
-import { toastError } from '@/lib/toast';
 import {
   COURSE_DAY_INDEX,
   getCourseCourtForDate,
@@ -114,7 +102,6 @@ function getNextCourseLessonDate(course: CourseData, fromDateStr: string): strin
 }
 
 export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const dashboardBase = pathname.split('/bookings')[0];
   const isMaestroDashboard = dashboardBase.includes('/dashboard/maestro');
@@ -135,8 +122,6 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
   const [sortField, setSortField] = useState<string>('start_time');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [courseNextLessons, setCourseNextLessons] = useState<CourseLesson[]>([]);
 
   async function loadCourseNextLessons(maestroFullName: string) {
@@ -212,31 +197,6 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
     }
 
     return booking.user_profile?.email || '';
-  };
-
-  const closeActionMenu = () => {
-    setOpenMenuId(null);
-    setMenuPosition(null);
-  };
-
-  const openActionMenu = (bookingId: string, buttonRect: DOMRect) => {
-    const menuWidth = 176;
-    const menuHeight = 136;
-    const viewportPadding = 8;
-
-    let left = buttonRect.right - menuWidth;
-    left = Math.max(
-      viewportPadding,
-      Math.min(left, window.innerWidth - menuWidth - viewportPadding),
-    );
-
-    let top = buttonRect.bottom + 6;
-    if (top + menuHeight > window.innerHeight - viewportPadding) {
-      top = Math.max(viewportPadding, buttonRect.top - menuHeight - 6);
-    }
-
-    setOpenMenuId(bookingId);
-    setMenuPosition({ top, left });
   };
 
   async function loadBookings() {
@@ -426,124 +386,6 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
     }
   }, [filterType, filterCoach]);
 
-  async function cancelBooking(id: string) {
-    if (!confirm('Sei sicuro di voler annullare questa prenotazione?')) return;
-
-    try {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
-
-      if (sessionError || !token) {
-        throw new Error('Sessione scaduta, accedi di nuovo');
-      }
-
-      const {
-        data: { user },
-      } = await getSessionUser();
-
-      if (!user) {
-        throw new Error('Sessione scaduta, accedi di nuovo');
-      }
-
-      const updateQuery = supabase.from('bookings').update({ status: 'cancelled' }).eq('id', id);
-
-      const { error: updateError } = isMaestroDashboard
-        ? await updateQuery.or(`user_id.eq.${user.id},coach_id.eq.${user.id}`)
-        : await updateQuery.eq('user_id', user.id);
-
-      if (updateError) {
-        throw new Error(updateError.message || "Errore durante l'annullamento");
-      }
-
-      const cancelledBooking = bookings.find((booking) => booking.id === id);
-      if (cancelledBooking) {
-        const { data: actorProfile } = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        const actorName = actorProfile?.full_name?.trim() || 'Un utente';
-        const dateLabel = new Date(cancelledBooking.start_time).toLocaleDateString('it-IT', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-        });
-        const timeLabel = new Date(cancelledBooking.start_time).toLocaleTimeString('it-IT', {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-        const bookingLabel =
-          cancelledBooking.type === 'lezione_privata'
-            ? 'lezione privata'
-            : cancelledBooking.type === 'lezione_gruppo'
-            ? 'lezione di gruppo'
-            : cancelledBooking.type === 'arena'
-            ? 'match arena'
-            : 'prenotazione';
-
-        const notifyPromises: Array<Promise<void>> = [];
-
-        if (cancelledBooking.coach_id && cancelledBooking.coach_id !== user.id) {
-          notifyPromises.push(
-            createNotification({
-              userId: cancelledBooking.coach_id,
-              type: 'booking',
-              title: 'Prenotazione annullata',
-              message: `${actorName} ha annullato la ${bookingLabel} ${cancelledBooking.court} del ${dateLabel} alle ${timeLabel}.`,
-              link: `/dashboard/maestro/bookings/${cancelledBooking.id}`,
-            }),
-          );
-        }
-
-        if (cancelledBooking.user_id && cancelledBooking.user_id !== user.id) {
-          notifyPromises.push(
-            createNotification({
-              userId: cancelledBooking.user_id,
-              type: 'booking',
-              title: 'Prenotazione annullata',
-              message: `${actorName} ha annullato la ${bookingLabel} ${cancelledBooking.court} del ${dateLabel} alle ${timeLabel}.`,
-              link: `/dashboard/atleta/bookings/${cancelledBooking.id}`,
-            }),
-          );
-        }
-
-        const { data: managers } = await supabase
-          .from('profiles')
-          .select('id')
-          .in('role', ['admin', 'gestore']);
-
-        for (const manager of managers || []) {
-          if (manager.id === user.id) continue;
-          notifyPromises.push(
-            createNotification({
-              userId: manager.id,
-              type: 'booking',
-              title: 'Prenotazione annullata',
-              message: `${actorName} ha annullato la ${bookingLabel} ${cancelledBooking.court} del ${dateLabel} alle ${timeLabel}.`,
-              link: `/dashboard/admin/bookings/${cancelledBooking.id}`,
-            }),
-          );
-        }
-
-        await Promise.all(notifyPromises);
-      }
-
-      toast.success('Prenotazione annullata');
-      await loadBookings();
-    } catch (error) {
-      console.error("Errore durante l'annullamento della prenotazione:", error);
-      toastError(error, 'Annullamento non riuscito');
-    }
-  }
-
-  function formatTime(dateString: string) {
-    return new Date(dateString).toLocaleTimeString('it-IT', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-
   const getLocalDateInputValue = (dateStr: string) => {
     const date = new Date(dateStr);
     const year = date.getFullYear();
@@ -573,12 +415,8 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
         bookingStartDateObj.getDate() === now.getDate() &&
         bookingStartDateObj.getMonth() === now.getMonth() &&
         bookingStartDateObj.getFullYear() === now.getFullYear();
-      const isCancelled =
-        booking.status === 'cancelled' || booking.status === 'cancellation_requested';
-      const isSuccessful =
-        booking.status === 'confirmed' ||
-        booking.status === 'completed' ||
-        booking.status === 'confirmed_by_coach';
+      const isCancelled = isCancelledBooking(booking.status);
+      const isSuccessful = isSuccessfulBooking(booking.status);
 
       const matchesVisibility =
         filterVisibility === 'active'
@@ -888,145 +726,16 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
               );
             }
             const booking = item.data;
-            const isPast = new Date(booking.start_time) < new Date();
-            const isPastBooking = new Date(booking.end_time) < new Date();
-            const isCancelled = booking.status === 'cancelled';
-            const isCancellationRequested = booking.status === 'cancellation_requested';
-            const canCancel = !isPast && !isCancelled && !isCancellationRequested;
-            const start = new Date(booking.start_time);
-
-            const isArenaBooking =
-              booking.type === 'arena' || booking.notes?.toLowerCase().includes('sfida arena');
-
-            let typeBg = '';
-            if (isCancelled || isCancellationRequested || isPastBooking) {
-              typeBg = '#9ca3af';
-            } else if (booking.type === 'lezione_privata' || booking.type === 'lezione_gruppo') {
-              typeBg = '#023047';
-            } else if (booking.type === TOURNAMENT_BOOKING_TYPE) {
-              typeBg = TOURNAMENT_BOOKING_BACKGROUND;
-            } else if (isArenaBooking) {
-              typeBg = '#023b52';
-            } else {
-              typeBg = 'var(--secondary)';
-            }
-
-            const typeLabel =
-              booking.type === 'lezione_privata'
-                ? 'Lezione Priv.'
-                : booking.type === 'lezione_gruppo'
-                ? 'Lezione Gruppo'
-                : booking.type === 'torneo'
-                ? 'Torneo'
-                : isArenaBooking
-                ? 'Arena'
-                : 'Campo';
-
             return (
-              <div
+              <BookingListCard
                 key={booking.id}
-                className="rounded-lg overflow-visible cursor-pointer hover:opacity-95 transition-opacity"
-                style={{ background: typeBg }}
-              >
-                <div
-                  className="flex items-center gap-4 py-3 px-3"
-                  onClick={() => router.push(`${dashboardBase}/bookings/${booking.id}`)}
-                >
-                  <div className="flex flex-col items-center justify-center bg-white/10 rounded-lg w-11 py-1.5 flex-shrink-0">
-                    <span className="text-[10px] uppercase font-bold text-white/70 leading-none">
-                      {start.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')}
-                    </span>
-                    <span className="text-lg font-bold text-white leading-none mt-0.5 tabular-nums">
-                      {start.getDate()}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-white text-sm truncate">
-                      {getAthleteDisplayName(booking)}
-                    </p>
-                    <p className="text-xs text-white/70 mt-0.5">
-                      {formatTime(booking.start_time)}–{formatTime(booking.end_time)} ·{' '}
-                      {booking.court}
-                      {!isMaestroDashboard &&
-                        (booking.type === 'lezione_privata' || booking.type === 'lezione_gruppo') &&
-                        booking.coach?.full_name && <span> · {booking.coach.full_name}</span>}
-                    </p>
-                  </div>
-
-                  <span className="text-[10px] font-semibold text-white/70 flex-shrink-0 uppercase tracking-wide">
-                    {typeLabel}
-                  </span>
-
-                  {!isMaestroDashboard && (
-                    <div className="relative flex items-center justify-center flex-shrink-0">
-                      {!isMaestroDashboard && false && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (openMenuId === booking.id) {
-                              closeActionMenu();
-                              return;
-                            }
-
-                            openActionMenu(booking.id, e.currentTarget.getBoundingClientRect());
-                          }}
-                          className="inline-flex items-center justify-center p-2.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-all focus:outline-none touch-manipulation min-w-[40px] min-h-[40px]"
-                        >
-                          <MoreVertical className="h-5 w-5" />
-                        </button>
-                      )}
-                      {!isMaestroDashboard && openMenuId === booking.id && menuPosition && (
-                        <>
-                          <div
-                            className="fixed inset-0 z-40"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              closeActionMenu();
-                            }}
-                          />
-                          <div
-                            className="fixed z-50 w-44 bg-white rounded-lg border border-black/10 py-1"
-                            style={{ top: menuPosition.top, left: menuPosition.left }}
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                closeActionMenu();
-                                router.push(`${dashboardBase}/bookings/${booking.id}`);
-                              }}
-                              className="flex items-center gap-2 px-3 py-2 text-sm text-secondary hover:bg-gray-50 transition-colors w-full"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              Visualizza
-                            </button>
-
-                            {canCancel && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  closeActionMenu();
-                                  cancelBooking(booking.id);
-                                }}
-                                className="flex items-center gap-2 px-3 py-2 text-sm text-[#056c94] hover:bg-[#056c94]/10 transition-colors w-full"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                Annulla
-                              </button>
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
+                href={`${dashboardBase}/bookings/${booking.id}`}
+                booking={booking}
+                title={getAthleteDisplayName(booking)}
+                coachName={isMaestroDashboard ? null : booking.coach?.full_name}
+                showTypeLabel={false}
+                roleLabel={getBookingTypeLabel(booking)}
+              />
             );
           })}
         </div>

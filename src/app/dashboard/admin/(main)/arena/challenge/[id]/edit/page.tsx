@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getOccupiedSlotLabel } from '@/lib/bookings/bookingStatus';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Calendar, CheckCircle } from 'lucide-react';
@@ -502,14 +503,6 @@ export default function AdminEditChallengePage() {
     }
   }
 
-  function getBookingLabel(booking: BookingEntry): string {
-    if (booking.isBlock) return 'Blocco Campo';
-    if (booking.type === 'lezione_privata') return 'Lezione Privata';
-    if (booking.type === 'lezione_gruppo') return 'Lezione Gruppo';
-    if (booking.type === 'arena') return 'Match Arena';
-    return 'Prenotazione Campo';
-  }
-
   function formatEntryTimeRange(booking: BookingEntry): string {
     const start = new Date(booking.start_time).toLocaleTimeString('it-IT', {
       hour: '2-digit',
@@ -1006,7 +999,7 @@ export default function AdminEditChallengePage() {
             className="px-4 py-3 bg-secondary border-b border-secondary"
           >
             <ModalTitle className="text-white text-base sm:text-lg">
-              {selectedEntry ? getBookingLabel(selectedEntry) : 'Dettaglio Prenotazione'}
+              {selectedEntry ? getOccupiedSlotLabel(selectedEntry) : 'Dettaglio Prenotazione'}
             </ModalTitle>
           </ModalHeader>
 

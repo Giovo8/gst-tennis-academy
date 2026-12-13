@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { GraduationCap, Loader2, Users, Calendar, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { getInitials } from '@/lib/utils';
 import {
   computeLessonDates,
   getCourseCourtsForDate,
@@ -317,13 +318,7 @@ export default function MaestroCorsoDetailPage() {
           </div>
           <ul className="flex flex-col gap-2 px-4 py-4">
             {maestros.map((m, i) => {
-              const initials = m.full_name
-                .trim()
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
+              const initials = getInitials(m.full_name);
               const inner = (
                 <div
                   className="flex items-center gap-4 py-3 px-3 rounded-lg hover:opacity-90 transition-opacity"
@@ -356,13 +351,7 @@ export default function MaestroCorsoDetailPage() {
         ) : (
           <ul className="flex flex-col gap-2 px-4 py-4">
             {athletes.map((a, idx) => {
-              const initials = a.full_name
-                .trim()
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
+              const initials = getInitials(a.full_name);
               const inner = (
                 <div
                   className="flex items-center gap-4 py-3 px-3 rounded-lg hover:opacity-90 transition-opacity"

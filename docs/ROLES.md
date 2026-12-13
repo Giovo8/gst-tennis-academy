@@ -50,26 +50,26 @@ I vecchi percorsi `/dashboard/coach/*` vengono rediretti a `/dashboard/maestro/*
 
 ### Gestore e Admin — `src/app/dashboard/admin/`
 
-| Sezione                                              | Pagina              |
-| ---------------------------------------------------- | ------------------- |
-| Home: timeline delle prenotazioni di tutti i campi   | `page.tsx`          |
-| Utenti (dati, ruoli, reset password, eliminazione)   | `users/`            |
-| Prenotazioni (elenco, dettaglio, creazione/modifica) | `bookings/`         |
-| Corsi, lezioni e presenze                            | `corsi/`            |
-| Blocchi campo                                        | `courts/`           |
-| Tornei (creazione, avvio, tabellone, punteggi)       | `tornei/`           |
-| News + generatore AI                                 | `news/`, `news/ai/` |
-| Avvisi della Bacheca atleti                          | `avvisi/`           |
-| Video-lezioni                                        | `video-lessons/`    |
-| Staff (pagina pubblica)                              | `staff/`            |
-| Codici invito                                        | `invite-codes/`     |
-| Candidature lavora-con-noi                           | `job-applications/` |
-| Feedback di atleti e maestri sulla web app           | `feedback/`         |
-| Arena (gestione sfide, classifica, reset stagione)   | `(main)/arena/`     |
-| Vista maestro (solo con ruolo secondario `maestro`)  | `maestro/`          |
-| Log attività ed eventi di sicurezza                  | `platform-logs/`    |
-| Chat                                                 | `chat/`             |
-| Notifiche                                            | `notifications/`    |
+| Sezione                                                                          | Pagina              |
+| -------------------------------------------------------------------------------- | ------------------- |
+| Home: timeline delle prenotazioni di tutti i campi                               | `page.tsx`          |
+| Utenti (ricerca, scheda con attività, dati, ruoli, reset password, eliminazione) | `users/`            |
+| Prenotazioni (elenco, dettaglio, creazione/modifica)                             | `bookings/`         |
+| Corsi, lezioni e presenze                                                        | `corsi/`            |
+| Blocchi campo                                                                    | `courts/`           |
+| Tornei (creazione, avvio, tabellone, punteggi)                                   | `tornei/`           |
+| News + generatore AI                                                             | `news/`, `news/ai/` |
+| Avvisi della Bacheca atleti                                                      | `avvisi/`           |
+| Video-lezioni                                                                    | `video-lessons/`    |
+| Staff (pagina pubblica)                                                          | `staff/`            |
+| Codici invito                                                                    | `invite-codes/`     |
+| Candidature lavora-con-noi                                                       | `job-applications/` |
+| Feedback di atleti e maestri sulla web app                                       | `feedback/`         |
+| Arena (gestione sfide, classifica, reset stagione)                               | `(main)/arena/`     |
+| Vista maestro (solo con ruolo secondario `maestro`)                              | `maestro/`          |
+| Log attività ed eventi di sicurezza                                              | `platform-logs/`    |
+| Chat                                                                             | `chat/`             |
+| Notifiche                                                                        | `notifications/`    |
 
 `gestore` e `admin` condividono la stessa area. Le differenze sono puntuali: un gestore **non può creare né eliminare utenti admin** (`/api/admin/users`).
 

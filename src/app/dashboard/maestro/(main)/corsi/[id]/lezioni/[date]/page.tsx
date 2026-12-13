@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Loader2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { toastError } from '@/lib/toast';
+import { getInitials } from '@/lib/utils';
 
 type Athlete = {
   id: string;
@@ -205,13 +206,7 @@ export default function MaestroLezionePresenzePage() {
             <ul className="flex flex-col gap-2">
               {athletes.map((a) => {
                 const isPresent = attendance[a.id] === true;
-                const initials = a.full_name
-                  .trim()
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase();
+                const initials = getInitials(a.full_name);
                 const bg = isPresent ? '#023047' : 'var(--secondary)';
                 return (
                   <li key={a.id}>

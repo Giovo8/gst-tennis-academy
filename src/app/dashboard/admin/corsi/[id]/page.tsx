@@ -26,6 +26,7 @@ import {
 } from '@/lib/courses/schedule';
 import DatePickerModal from '@/components/ui/DatePickerModal';
 import { parseDateInput, toInputDateValue } from '@/lib/utils/dateInput';
+import { getInitials } from '@/lib/utils';
 
 type Athlete = {
   id: string;
@@ -546,13 +547,7 @@ export default function CorsoDetailPage() {
           </div>
           <ul className="flex flex-col gap-2 px-4 py-4">
             {maestros.map((m, i) => {
-              const initials = m.full_name
-                .trim()
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
+              const initials = getInitials(m.full_name);
               const inner = (
                 <div
                   className="flex items-center gap-4 py-3 px-3 rounded-lg hover:opacity-90 transition-opacity"
@@ -585,13 +580,7 @@ export default function CorsoDetailPage() {
           {
             <ul className="flex flex-col gap-2 px-4 py-4">
               {athletes.map((a, idx) => {
-                const initials = a.full_name
-                  .trim()
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase();
+                const initials = getInitials(a.full_name);
                 const inner = (
                   <div
                     className="flex items-center gap-4 py-3 px-3 rounded-lg hover:opacity-90 transition-opacity"

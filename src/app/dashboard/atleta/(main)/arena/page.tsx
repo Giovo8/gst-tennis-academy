@@ -30,6 +30,7 @@ import {
   ModalHeader,
   ModalTitle,
 } from '@/components/ui';
+import { getChallengeStatusLabel } from '@/lib/arena/challengeDisplay';
 
 interface Challenge {
   id: string;
@@ -137,19 +138,6 @@ export default function AthleteArenaPage() {
     const referenceDate =
       challenge.booking?.start_time || challenge.scheduled_date || challenge.created_at;
     return new Date(referenceDate).getTime();
-  };
-
-  const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-      pending: 'Da Confermare',
-      accepted: 'Confermata',
-      declined: 'Rifiutata',
-      completed: 'Completata',
-      cancelled: 'Annullata',
-      counter_proposal: 'Controproposta',
-      awaiting_score: 'Attesa Punteggio',
-    };
-    return labels[status] || status;
   };
 
   const hasActiveFilters = statusFilter !== DEFAULT_STATUS_FILTER;
@@ -445,7 +433,8 @@ export default function AthleteArenaPage() {
                       {otherPlayer?.full_name || 'Giocatore'}
                     </p>
                     <p className="text-xs mt-0.5 truncate" style={{ color: secondaryTextColor }}>
-                      {dateLabel} · {timeLabel} · {courtLabel} · {getStatusLabel(challenge.status)}
+                      {dateLabel} · {timeLabel} · {courtLabel} ·{' '}
+                      {getChallengeStatusLabel(challenge.status)}
                     </p>
                   </div>
 

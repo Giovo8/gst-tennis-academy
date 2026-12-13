@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useRouter } from 'next/navigation';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
@@ -42,10 +43,10 @@ export default function NewUserPage({ basePath = '/dashboard/admin' }: NewUserPa
   });
 
   const roleLabels = {
-    admin: { label: 'Admin', description: 'Accesso completo al sistema' },
-    gestore: { label: 'Gestore', description: 'Gestione operativa e prenotazioni' },
-    maestro: { label: 'Maestro', description: 'Gestione lezioni e allievi' },
-    atleta: { label: 'Atleta', description: 'Accesso base per utenti' },
+    admin: { label: ROLE_LABELS.admin, description: 'Accesso completo al sistema' },
+    gestore: { label: ROLE_LABELS.gestore, description: 'Gestione operativa e prenotazioni' },
+    maestro: { label: ROLE_LABELS.maestro, description: 'Gestione lezioni e allievi' },
+    atleta: { label: ROLE_LABELS.atleta, description: 'Accesso base per utenti' },
   };
 
   // Validazione email

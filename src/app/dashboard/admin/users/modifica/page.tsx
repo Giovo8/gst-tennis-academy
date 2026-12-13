@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
+import { getInitials } from '@/lib/utils';
 import {
   Loader2,
   Crown,
@@ -89,11 +91,26 @@ export default function ModificaUtentePage({
   });
 
   const roleLabels = {
-    admin: { label: 'Admin', icon: Crown, bgColor: '#023047', borderLeftColor: '#011a24' },
-    gestore: { label: 'Gestore', icon: Home, bgColor: '#023047', borderLeftColor: '#011a24' },
-    maestro: { label: 'Maestro', icon: Dumbbell, bgColor: '#05384c', borderLeftColor: '#022431' },
+    admin: {
+      label: ROLE_LABELS.admin,
+      icon: Crown,
+      bgColor: '#023047',
+      borderLeftColor: '#011a24',
+    },
+    gestore: {
+      label: ROLE_LABELS.gestore,
+      icon: Home,
+      bgColor: '#023047',
+      borderLeftColor: '#011a24',
+    },
+    maestro: {
+      label: ROLE_LABELS.maestro,
+      icon: Dumbbell,
+      bgColor: '#05384c',
+      borderLeftColor: '#022431',
+    },
     atleta: {
-      label: 'Atleta',
+      label: ROLE_LABELS.atleta,
       icon: User,
       bgColor: 'var(--secondary)',
       borderLeftColor: '#023047',
@@ -601,18 +618,6 @@ export default function ModificaUtentePage({
     }
   }
 
-  function getInitials(name: string | null, email: string) {
-    if (name) {
-      return name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
-    }
-    return email.slice(0, 2).toUpperCase();
-  }
-
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
@@ -878,7 +883,7 @@ export default function ModificaUtentePage({
                         onChange={(e) =>
                           setFormData({ ...formData, also_maestro: e.target.checked })
                         }
-                        className="h-4 w-4 rounded border-gray-300 text-secondary focus:ring-secondary/30"
+                        className="h-4 w-4 rounded border-gray-300 text-secondary"
                       />
                       <span>Anche Maestro (selezionabile nelle prenotazioni)</span>
                     </label>
@@ -1084,7 +1089,7 @@ export default function ModificaUtentePage({
                   ) : (
                     <div className="flex min-h-[220px] items-center justify-center lg:absolute lg:inset-0 lg:min-h-0">
                       <span className="text-5xl font-bold text-secondary">
-                        {getInitials(user.full_name, user.email)}
+                        {getInitials(user.full_name, user.email.slice(0, 2).toUpperCase())}
                       </span>
                     </div>
                   )}

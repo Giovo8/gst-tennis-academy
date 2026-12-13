@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import { type UserRole } from '@/lib/roles';
 import { toast } from 'sonner';
+import { getInitials } from '@/lib/utils';
 
 export interface Athlete {
   id: string;
@@ -172,15 +173,6 @@ export default function AthletesSelector({
     setGuestPhone('');
     setShowGuestForm(false);
   };
-
-  const getInitials = (name: string) =>
-    name
-      .trim()
-      .split(/\s+/)
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
 
   const inputPlaceholder =
     searchPlaceholder || (allowGuestParticipants ? 'Cerca atleta o ospite...' : 'Cerca atleta...');

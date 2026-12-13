@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 
@@ -20,13 +21,6 @@ export default function NewInviteCodePage() {
   const [newCodeRole, setNewCodeRole] = useState<string>('atleta');
   const [expirationDays, setExpirationDays] = useState<number>(30);
   const [maxUses, setMaxUses] = useState<number>(0); // 0 = illimitato
-
-  const roleLabels: Record<string, string> = {
-    admin: 'Admin',
-    gestore: 'Gestore',
-    maestro: 'Maestro',
-    atleta: 'Atleta',
-  };
 
   const expirationOptions = [
     { value: 0, label: 'Mai' },
@@ -157,7 +151,7 @@ export default function NewInviteCodePage() {
               Ruolo *
             </label>
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
-              {Object.entries(roleLabels).map(([role, label]) => (
+              {Object.entries(ROLE_LABELS).map(([role, label]) => (
                 <button
                   key={role}
                   type="button"

@@ -6,6 +6,13 @@ type RoleAwareProfile = {
   is_bookable_coach?: boolean | null;
 };
 
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Admin',
+  gestore: 'Gestore',
+  maestro: 'Maestro',
+  atleta: 'Atleta',
+};
+
 const roleDestinations: Record<UserRole, string> = {
   atleta: '/dashboard/atleta',
   maestro: '/dashboard/maestro',

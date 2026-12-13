@@ -10,6 +10,7 @@ import {
   getSecondaryRoles,
   isBookableCoachProfile,
   getDestinationForRole,
+  ROLE_LABELS,
 } from '@/lib/roles';
 
 // ─────────────────────────────────────────────
@@ -165,5 +166,16 @@ describe('getDestinationForRole', () => {
 
   it('gestore → /dashboard/admin', () => {
     expect(getDestinationForRole('gestore')).toBe('/dashboard/admin');
+  });
+});
+
+describe('ROLE_LABELS', () => {
+  it('etichette italiane dei quattro ruoli', () => {
+    expect(ROLE_LABELS).toEqual({
+      admin: 'Admin',
+      gestore: 'Gestore',
+      maestro: 'Maestro',
+      atleta: 'Atleta',
+    });
   });
 });

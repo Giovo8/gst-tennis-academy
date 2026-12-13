@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ROLE_LABELS } from '@/lib/roles';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 
@@ -255,25 +256,25 @@ export default function AthleteProfilePage({
 
   const roleLabels = {
     admin: {
-      label: 'Admin',
+      label: ROLE_LABELS.admin,
       icon: Crown,
       bgColor: '#023047',
       borderLeftColor: '#011a24',
     },
     gestore: {
-      label: 'Gestore',
+      label: ROLE_LABELS.gestore,
       icon: Home,
       bgColor: '#023047',
       borderLeftColor: '#011a24',
     },
     maestro: {
-      label: 'Maestro',
+      label: ROLE_LABELS.maestro,
       icon: Dumbbell,
       bgColor: '#05384c',
       borderLeftColor: '#022431',
     },
     atleta: {
-      label: 'Atleta',
+      label: ROLE_LABELS.atleta,
       icon: User,
       bgColor: 'var(--secondary)',
       borderLeftColor: '#023047',

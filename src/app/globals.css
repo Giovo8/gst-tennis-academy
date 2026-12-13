@@ -36,16 +36,6 @@
   *:hover {
     transition-duration: 0s !important;
   }
-
-  /* Better focus states for touch */
-  button:focus,
-  a:focus,
-  input:focus,
-  select:focus,
-  textarea:focus {
-    outline: 2px solid var(--secondary);
-    outline-offset: 2px;
-  }
 }
 
 /* Date input calendar picker indicator - covers full input area so tapping

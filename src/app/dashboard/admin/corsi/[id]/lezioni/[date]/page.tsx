@@ -15,6 +15,7 @@ import {
   ModalBody,
   ModalFooter,
 } from '@/components/ui';
+import { getInitials } from '@/lib/utils';
 
 type Athlete = {
   id: string;
@@ -317,13 +318,7 @@ export default function LezionePresenzePage() {
                   >
                     <div className="flex-shrink-0 w-11 h-11 rounded-lg bg-white/10 flex items-center justify-center">
                       <span className="text-sm font-bold text-white leading-none">
-                        {name
-                          .trim()
-                          .split(' ')
-                          .map((n) => n[0])
-                          .slice(0, 2)
-                          .join('')
-                          .toUpperCase()}
+                        {getInitials(name)}
                       </span>
                     </div>
                     <div className="flex-1 min-w-0">
@@ -359,13 +354,7 @@ export default function LezionePresenzePage() {
               {athletes.map((a) => {
                 const key = a.id ?? `guest:${a.full_name}`;
                 const isPresent = attendance[key] === true;
-                const initials = a.full_name
-                  .trim()
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase();
+                const initials = getInitials(a.full_name);
                 const bg = isPresent ? '#023047' : 'var(--secondary)';
                 return (
                   <li key={key}>

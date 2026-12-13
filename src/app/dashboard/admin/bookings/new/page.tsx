@@ -373,6 +373,23 @@ function NewAdminBookingPageInner({ basePath = '/dashboard/admin' }: NewAdminBoo
 
       if (athleteData) setAthletes(athleteData);
 
+      // ?user=<id> (dalla scheda utente): atleta già selezionato
+      const preselectedId = searchParams.get('user');
+      const preselected = preselectedId
+        ? athleteData?.find((athlete) => athlete.id === preselectedId)
+        : null;
+      if (preselected) {
+        setSelectedAthletes([
+          {
+            userId: preselected.id,
+            fullName: preselected.full_name || 'Atleta',
+            email: preselected.email,
+            phone: preselected.phone || undefined,
+            isRegistered: true,
+          },
+        ]);
+      }
+
       // Load previous guests (ospiti non registrati usati in prenotazioni precedenti)
       const { data: guestsData } = await supabase
         .from('booking_participants')

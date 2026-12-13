@@ -42,6 +42,7 @@ function isVideoNotification(notification: Pick<Notification, 'type' | 'title' |
 
 export default function NotificationsDropdown({
   iconSize = 'h-4 w-4',
+  iconStrokeWidth = 2.5,
   buttonSize = 'w-9 h-9',
   buttonRounded = 'rounded-lg',
   closeSignal = 0,
@@ -51,6 +52,8 @@ export default function NotificationsDropdown({
   buttonClassName = '',
 }: {
   iconSize?: string;
+  /** Spessore del tratto dell'icona */
+  iconStrokeWidth?: number;
   buttonSize?: string;
   buttonRounded?: string;
   closeSignal?: number;
@@ -68,7 +71,7 @@ export default function NotificationsDropdown({
   const roleLoadedRef = useRef(false);
   const lastSignatureRef = useRef('');
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const [dropdownPos, setDropdownPos] = useState({ bottom: 0, left: 0 });
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -314,9 +317,10 @@ export default function NotificationsDropdown({
             onOpen?.();
             if (buttonRef.current) {
               const rect = buttonRef.current.getBoundingClientRect();
+              // Il tasto sta nell'header in alto a destra: il menu si apre sotto, allineato a destra
               setDropdownPos({
-                bottom: window.innerHeight - rect.top + 8,
-                left: rect.left,
+                top: rect.bottom + 8,
+                right: window.innerWidth - rect.right,
               });
             }
           }
@@ -331,9 +335,9 @@ export default function NotificationsDropdown({
         title="Notifiche"
       >
         {isOpen ? (
-          <X className={iconSize} strokeWidth={2.5} />
+          <X className={iconSize} strokeWidth={iconStrokeWidth} />
         ) : (
-          <Bell className={iconSize} strokeWidth={2.5} />
+          <Bell className={iconSize} strokeWidth={iconStrokeWidth} />
         )}
         {!isOpen && unreadCount > 0 && (
           <span className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-white text-secondary text-[10px] font-bold rounded-full flex items-center justify-center px-1 ring-2 ring-secondary">
@@ -342,7 +346,7 @@ export default function NotificationsDropdown({
         )}
       </button>
 
-      {/* Desktop Dropdown + overlay — portaled to body to escape sidebar stacking context */}
+      {/* Desktop Dropdown + overlay — portaled to body to escape header stacking context */}
       {mounted &&
         isOpen &&
         createPortal(
@@ -356,12 +360,12 @@ export default function NotificationsDropdown({
             {/* Dropdown */}
             <div
               className="hidden lg:block fixed w-96 bg-white rounded-lg shadow-xl border border-black/10"
-              style={{ zIndex: 9999, bottom: dropdownPos.bottom, left: dropdownPos.left }}
+              style={{ zIndex: 9999, top: dropdownPos.top, right: dropdownPos.right }}
             >
               <div className="px-4 py-3 bg-secondary border-b border-black/10 flex items-center justify-between rounded-t-md">
                 <h3 className="font-semibold text-white">Notifiche</h3>
               </div>
-              <div className="max-h-[400px] overflow-y-auto">
+              <div className="max-h-[min(400px,calc(100vh-8rem))] overflow-y-auto">
                 {notifications.length === 0 ? (
                   emptyState
                 ) : (

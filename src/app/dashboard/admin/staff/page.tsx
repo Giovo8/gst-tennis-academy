@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase/client';
 import { Plus, User, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getInitials } from '@/lib/utils';
 
 type StaffMember = {
   id: string;
@@ -128,13 +129,7 @@ export default function AdminStaffPage() {
                       />
                     ) : (
                       <span className="text-sm font-bold text-white leading-none">
-                        {member.full_name
-                          .trim()
-                          .split(' ')
-                          .map((n) => n[0])
-                          .slice(0, 2)
-                          .join('')
-                          .toUpperCase()}
+                        {getInitials(member.full_name)}
                       </span>
                     )}
                   </div>
