@@ -329,8 +329,8 @@ export default function NotificationsDropdown({
           showBorder ? 'border' : ''
         } transition-colors ${
           isOpen
-            ? 'bg-secondary text-white border-secondary'
-            : 'bg-white text-secondary border-black/10 hover:bg-secondary hover:text-white hover:border-secondary'
+            ? 'bg-[#023047] text-white border-[#023047]'
+            : 'bg-(--secondary) text-white border-(--secondary) hover:bg-[#023047] hover:border-[#023047]'
         } ${buttonClassName}`}
         title="Notifiche"
       >

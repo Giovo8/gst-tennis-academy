@@ -11,7 +11,16 @@ import {
   isCancelledBooking,
   isSuccessfulBooking,
 } from '@/lib/bookings/bookingStatus';
-import { Calendar, Plus, Loader2, Search, ArrowUpDown, SlidersHorizontal, X } from 'lucide-react';
+import {
+  Calendar,
+  Plus,
+  Loader2,
+  Search,
+  ArrowUpDown,
+  SlidersHorizontal,
+  X,
+  RotateCcw,
+} from 'lucide-react';
 import Link from 'next/link';
 import {
   COURSE_DAY_INDEX,
@@ -580,13 +589,17 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
             onClick={() => setIsAdvancedFiltersOpen((prev) => !prev)}
             className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
               isAdvancedFiltersOpen || hasActiveFilters
-                ? 'border-secondary bg-secondary text-white hover:opacity-90'
-                : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+                ? 'border-[#023047] bg-[#023047] text-white hover:opacity-90'
+                : 'border-secondary bg-secondary text-white hover:opacity-90'
             }`}
             aria-label="Mostra o nascondi chips filtri"
             title="Filtri"
           >
-            <SlidersHorizontal className="h-5 w-5" />
+            {isAdvancedFiltersOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <SlidersHorizontal className="h-5 w-5" />
+            )}
           </button>
         </div>
 
@@ -598,8 +611,8 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
                 onClick={() => setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
                 className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
                   sortDirection === 'desc'
-                    ? 'border-secondary bg-secondary text-white hover:opacity-90'
-                    : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+                    ? 'border-[#023047] bg-[#023047] text-white hover:opacity-90'
+                    : 'border-secondary bg-secondary text-white hover:opacity-90'
                 }`}
                 aria-label="Inverti ordinamento"
                 title="Inverti ordinamento"
@@ -630,10 +643,10 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
                             | 'all',
                         )
                       }
-                      className={`h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold transition-colors sm:flex-1 sm:min-w-0 ${
+                      className={`h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors sm:flex-1 sm:min-w-0 ${
                         isSelected
-                          ? 'border-secondary bg-secondary text-white'
-                          : 'border-black/10 bg-white text-secondary hover:bg-gray-50'
+                          ? 'border-[#023047] bg-[#023047] text-white'
+                          : 'border-secondary bg-secondary text-white hover:opacity-90'
                       }`}
                     >
                       {option.label}
@@ -660,7 +673,7 @@ export default function BookingsPage({ mode = 'default' }: BookingsPageProps) {
                 aria-label="Reset filtri"
                 title="Reset filtri"
               >
-                <X className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4" />
               </button>
             </div>
           </div>

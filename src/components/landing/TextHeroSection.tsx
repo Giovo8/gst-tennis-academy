@@ -72,7 +72,7 @@ export default function TextHeroSection() {
       </div>
 
       {/* Marquee logos */}
-      <div className="w-full pt-6 pb-0">
+      <div className="w-full pt-6 pb-6 sm:pb-16">
         <div className="max-w-xl mx-auto overflow-hidden">
           <div
             className="flex items-center w-max"
@@ -121,7 +121,6 @@ export default function TextHeroSection() {
             ))}
           </div>
         </div>
-        <p className="text-xs text-gray-400 text-center mt-6 sm:mb-10">Powered by</p>
       </div>
       <style>{`
         @keyframes marquee {

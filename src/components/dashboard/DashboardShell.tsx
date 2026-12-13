@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useRef, useSyncExternalStore, ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Home, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft, Home, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { MenuCloseIcon } from '@/components/ui/MenuCloseIcon';
 import NotificationsDropdown from '@/components/notifications/NotificationsDropdown';
 import RotateDeviceHint from '@/components/dashboard/RotateDeviceHint';
@@ -67,6 +67,7 @@ export default function DashboardShell({
   userId,
 }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   // Admin/gestore non hanno una pagina profilo propria: usano la scheda utente
   // (o la lista utenti finché l'id non è caricato)
   const isStaff = role === 'admin' || role === 'gestore';
@@ -291,6 +292,16 @@ export default function DashboardShell({
       ]
     : desktopCrumbs;
 
+  // Freccia indietro: pagina precedente; se la scheda è stata aperta direttamente
+  // (nessuna cronologia) si risale al livello superiore del breadcrumb
+  const goBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(desktopHeaderCrumbs[desktopHeaderCrumbs.length - 2]?.href || dashboardRootHref);
+  };
+
   return (
     <div className="min-h-dvh bg-white">
       <RotateDeviceHint />
@@ -473,7 +484,7 @@ export default function DashboardShell({
       <div className="flex min-h-dvh pt-[5rem] lg:pt-0">
         {/* Sidebar desktop - sticky dentro il container */}
         <aside
-          className={`hidden lg:flex flex-col flex-shrink-0 sticky top-0 h-screen bg-gray-50 border border-black/10 overflow-visible ${
+          className={`hidden lg:flex flex-col flex-shrink-0 sticky top-0 h-screen bg-gray-50 border-x border-black/10 overflow-visible ${
             sidebarCollapsed ? 'w-16' : 'w-56'
           }`}
         >
@@ -622,55 +633,72 @@ export default function DashboardShell({
 
         {/* Main content */}
         <main className="flex-1 min-w-0">
-          <div className="hidden lg:flex sticky top-0 z-30 h-20 border-b border-black/10 bg-gray-50 items-center justify-center">
-            <h1 className="text-2xl font-bold text-secondary leading-none flex items-center gap-2">
-              {desktopHeaderCrumbs.map((crumb, index) => (
-                <React.Fragment key={crumb.href}>
-                  {index > 0 && <span className="text-secondary/60">/</span>}
-                  <Link href={crumb.href} className="hover:text-secondary/80 transition-colors">
-                    {crumb.label}
-                  </Link>
-                </React.Fragment>
-              ))}
-            </h1>
-            <div className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              {isStaff ? (
-                <UserSearchButton
-                  hotkey
+          {/* Barra in alto: stesso contenitore del contenuto, così breadcrumb e tasti
+              sono allineati ai bordi delle card sottostanti */}
+          <div className="hidden lg:flex sticky top-0 z-30 h-20 border-b border-black/10 bg-gray-50 items-center">
+            <div className="w-full max-w-[1400px] mx-auto px-8 flex items-center justify-between gap-4">
+              <div className="min-w-0 flex items-center gap-3">
+                {desktopHeaderCrumbs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    aria-label="Torna indietro"
+                    title="Torna indietro"
+                    className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg border border-(--secondary) bg-(--secondary) text-white transition-colors hover:border-[#023047] hover:bg-[#023047]"
+                  >
+                    <ArrowLeft strokeWidth={3} className="h-6 w-6" />
+                  </button>
+                )}
+                <h1 className="min-w-0 text-2xl font-bold text-secondary leading-none flex items-center gap-2">
+                  {desktopHeaderCrumbs.map((crumb, index) => (
+                    <React.Fragment key={crumb.href}>
+                      {index > 0 && <span className="text-secondary/60">/</span>}
+                      <Link href={crumb.href} className="hover:text-secondary/80 transition-colors">
+                        {crumb.label}
+                      </Link>
+                    </React.Fragment>
+                  ))}
+                </h1>
+              </div>
+              <div className="flex flex-shrink-0 items-center gap-2">
+                {isStaff ? (
+                  <UserSearchButton
+                    hotkey
+                    iconSize="h-6 w-6"
+                    iconStrokeWidth={3}
+                    className="w-12 h-12 border border-(--secondary) bg-(--secondary) text-white hover:bg-[#023047] hover:border-[#023047]"
+                    openClassName="w-12 h-12 border border-[#023047] bg-[#023047] text-white"
+                  />
+                ) : null}
+                <NotificationsDropdown
+                  buttonSize="w-12 h-12"
                   iconSize="h-6 w-6"
                   iconStrokeWidth={3}
-                  className="w-12 h-12 border border-black/10 bg-white text-secondary hover:bg-secondary hover:text-white hover:border-secondary"
-                  openClassName="w-12 h-12 border border-secondary bg-secondary text-white"
+                  buttonRounded="rounded-lg"
                 />
-              ) : null}
-              <NotificationsDropdown
-                buttonSize="w-12 h-12"
-                iconSize="h-6 w-6"
-                iconStrokeWidth={3}
-                buttonRounded="rounded-lg"
-              />
-              <Link
-                href={profileHref}
-                aria-label="Vai al profilo"
-                className="flex h-12 items-center gap-2.5 rounded-lg bg-[#023047] pl-3.5 pr-2 shadow-sm hover:bg-[#023047]/90"
-              >
-                {userName && (
-                  <span className="font-(family-name:--font-urbanist) text-2xl font-bold text-white truncate max-w-60">
-                    {userName}
-                  </span>
-                )}
-                <div className="w-8 h-8 rounded-lg overflow-hidden bg-white text-secondary flex items-center justify-center text-base font-bold flex-shrink-0">
-                  {userAvatar ? (
-                    <img
-                      src={userAvatar}
-                      alt={userName || 'User'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span>{userName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                <Link
+                  href={profileHref}
+                  aria-label="Vai al profilo"
+                  className="flex h-12 items-center gap-2.5 rounded-lg bg-[#023047] pl-3.5 pr-2 shadow-sm hover:bg-[#023047]/90"
+                >
+                  {userName && (
+                    <span className="font-(family-name:--font-urbanist) text-2xl font-bold text-white truncate max-w-60">
+                      {userName}
+                    </span>
                   )}
-                </div>
-              </Link>
+                  <div className="w-8 h-8 rounded-lg overflow-hidden bg-white text-secondary flex items-center justify-center text-base font-bold flex-shrink-0">
+                    {userAvatar ? (
+                      <img
+                        src={userAvatar}
+                        alt={userName || 'User'}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{userName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                    )}
+                  </div>
+                </Link>
+              </div>
             </div>
           </div>
           <div className="pt-2 pb-6 lg:pt-3 lg:pb-8">

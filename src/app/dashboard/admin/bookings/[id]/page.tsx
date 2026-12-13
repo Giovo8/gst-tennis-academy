@@ -824,7 +824,7 @@ export default function BookingDetailPage({
                           </p>
                           {(participant.email || participant.phone) && (
                             <p className="text-xs text-white/60 truncate mt-0.5">
-                              {[participant.email, participant.phone].filter(Boolean).join(' ')}
+                              {[participant.email, participant.phone].filter(Boolean).join(' · ')}
                             </p>
                           )}
                         </div>
@@ -859,7 +859,7 @@ export default function BookingDetailPage({
                         </p>
                         {(participant.email || participant.phone) && (
                           <p className="text-xs text-white/60 truncate mt-0.5">
-                            {[participant.email, participant.phone].filter(Boolean).join(' ')}
+                            {[participant.email, participant.phone].filter(Boolean).join(' · ')}
                           </p>
                         )}
                       </div>

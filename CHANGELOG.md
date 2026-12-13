@@ -16,6 +16,8 @@ Modifiche rilevanti a GST Tennis Academy, dalla più recente.
 
 - **Lista prenotazioni atleta/maestro**: le righe usano `components/bookings/BookingListCard` e gli stati `bookingStatus` (come la lista admin); la riga è un vero link. Tolto il menu azioni mai visibile e la funzione di annullamento che serviva solo a quello (l'annullamento resta nel dettaglio della prenotazione).
 - **Helper condivisi**: `getInitials` (iniziali di un nome, in `lib/utils.ts`) al posto di una quindicina di copie; `ROLE_LABELS` spostato in `lib/roles.ts` e usato dalle mappe per ruolo; `getOccupiedSlotLabel` per la lista degli orari occupati nei form sfida Arena; `getChallengeStatusLabel` anche nella lista Arena dell'atleta. Tolto il contorno di focus rimasto su due caselle di spunta.
+- **Filtri della lista prenotazioni atleta/maestro**: stesso stile della lista admin (pulsanti pieni in blu secondary, scelta attiva in blu scuro `#023047`, il pulsante filtri diventa una X da aperto, reset con la freccia circolare). Nel dettaglio prenotazione email e telefono dei partecipanti stanno sulla stessa riga separati da un puntino (·), come in admin.
+- **Home pubblica**: tolta la scritta "Powered by" sotto i loghi degli sponsor.
 - **Tab dei gironi**: Classifica e Calendario usano `components/ui/SegmentedTabs` (come campionato e dettaglio torneo) invece di due pulsanti con icona.
 
 ### Menu azioni nella lista prenotazioni (admin/gestore)
@@ -28,6 +30,7 @@ Modifiche rilevanti a GST Tennis Academy, dalla più recente.
 - In cima alla sidebar logo e scritta "Area GST" in un riquadro blu (solo il logo a menu ridotto) che porta alla dashboard dell'area; in fondo, sopra "Esci", le voci **Home** (pagina pubblica) e **Riduci menu**, che lascia solo le icone. La scelta resta salvata nel browser.
 - Il menu notifiche si apre sotto la campanella, allineato a destra (prima si apriva verso l'alto, fuori dallo schermo); anche la ricerca utente su desktop è ora una tendina sotto la lente, con lo stile del menu notifiche (intestazione blu "Cerca utente", niente oscuramento della pagina, la lente diventa blu con una X; prima era una finestra centrata sulla pagina oscurata). Su mobile la lente ha la stessa misura della campanella e apre un pannello a tendina sotto la barra, come notifiche e menu: la lente diventa una X e aprire uno dei tre chiude gli altri.
 - Tolto il contorno blu che su mobile compariva attorno a campi, pulsanti e link selezionati (regola globale in `globals.css`); nella ricerca utente la voce scelta da tastiera ha lo sfondo più chiaro invece dell'anello.
+- Breadcrumb allineato a sinistra: breadcrumb e pulsanti stanno nello stesso contenitore del contenuto (larghezza massima e margini uguali), così i bordi coincidono con quelli delle card sotto. Prima del breadcrumb (tranne nella pagina principale della dashboard) una freccia torna alla pagina precedente, o al livello superiore se la pagina è stata aperta direttamente. Freccia, lente e campanella sono pieni in blu secondary e al passaggio del mouse (o da aperti, con la X) diventano blu scuro `#023047`, come la X dei filtri delle prenotazioni.
 
 ### Ricerca utente e scheda utente (admin/gestore)
 

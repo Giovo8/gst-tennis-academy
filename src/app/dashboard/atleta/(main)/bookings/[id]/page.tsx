@@ -881,11 +881,10 @@ export default function BookingDetailPage() {
                       {isAwaitingAcceptance && (
                         <p className="text-xs text-white/70 mt-0.5">In attesa di accettazione</p>
                       )}
-                      {participant.email && !isAwaitingAcceptance && (
-                        <p className="text-xs text-white/60 truncate mt-0.5">{participant.email}</p>
-                      )}
-                      {participant.phone && !isAwaitingAcceptance && (
-                        <p className="text-xs text-white/60 mt-0.5">{participant.phone}</p>
+                      {(participant.email || participant.phone) && !isAwaitingAcceptance && (
+                        <p className="text-xs text-white/60 truncate mt-0.5">
+                          {[participant.email, participant.phone].filter(Boolean).join(' · ')}
+                        </p>
                       )}
                     </div>
                     <span className="flex-shrink-0 text-xs font-bold text-white/50 uppercase tracking-wide">
